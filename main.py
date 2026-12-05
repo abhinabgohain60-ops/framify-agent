@@ -51,9 +51,11 @@ def health():
 @app.route("/scout", methods=["GET"])
 def scout():
     try:
+        test = request.args.get("test", "").lower() in ("1", "true", "yes")
         from gig_scout import run_scout_once
-        result = run_scout_once()
-        return jsonify(result), 200
+        result = run_scout_once(test=test)
+        code = 200 if result.get("status") == "ok" else 500
+        return jsonify(result), code
     except Exception as e:
         logger.error("Scout endpoint error: %s", e)
         return jsonify({"ok": False, "error": str(e)}), 500

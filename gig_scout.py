@@ -277,8 +277,8 @@ def _post_time(post):
     return None
 
 
-def filter_recent(posts, window=3900):
-    """Filter posts within the rolling window (default 65 min = 3900 seconds)."""
+def filter_recent(posts, window=2100):
+    """Filter posts within the rolling window (default 35 min = 2100 seconds)."""
     now = time.time()
     out = []
     for p in posts:
@@ -423,8 +423,8 @@ def run_scout_once(test=False):
         unique.append((key, p))
     logger.info("Unique new posts after dedup: %d", len(unique))
 
-    # b) 65-minute rolling window (3900s normal, 7200s for test)
-    window = 7200 if test else 3900
+    # b) 35-minute rolling window (2100s normal, 7200s for test)
+    window = 7200 if test else 2100
     recent_keys = []
     recent_posts = []
     for key, p in unique:

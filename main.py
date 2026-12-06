@@ -18,8 +18,8 @@ def _start_scout():
     _scout_started = True
     try:
         from gig_scout import start_background_loop
-        # 60-minute interval matching the 65-minute window with 5-minute overlap
-        start_background_loop(60)
+        # 30-minute interval matching the 35-minute window with 5-minute overlap
+        start_background_loop(30)
     except Exception as e:
         logger.error("Failed to start gig scout: %s", e)
 

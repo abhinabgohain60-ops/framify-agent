@@ -16,18 +16,20 @@ GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 GROQ_LAST_ERROR = ""
 GROQ_MODELS = [
     "openai/gpt-oss-120b",
-    "openai/gpt-oss-20b",
-    "qwen/qwen3.8-27b",
-    "allam-2-7b",
+    "qwen/qwen3-32b",
+    "llama-3.3-70b-versatile",
 ]
 
 REDDIT_UA = "web:scalefinity-gig-scout:v1.0 (by /u/scalefinity_scout)"
 REDDIT_ACCEPT = "application/rss+xml, application/xml;q=0.9, text/xml;q=0.8"
 
+# Browser User-Agent for Groq calls
+BROWSER_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+
 SUBREDDITS = [
+    "HireAnEditor",
     "YouTubeEditorsForHire",
     "VideoEditingJobs",
-    "HireAnEditor",
     "FindVideoEditors",
     "CreatorServices",
     "forhire",
@@ -275,7 +277,8 @@ def _post_time(post):
     return None
 
 
-def filter_recent(posts, window=1800):
+def filter_recent(posts, window=3900):
+    """Filter posts within the rolling window (default 65 min = 3900 seconds)."""
     now = time.time()
     out = []
     for p in posts:
@@ -299,18 +302,22 @@ def _strip_json_fences(text):
 
 GROQ_SYSTEM = (
     "You are a lead qualifier for Scalefinity (https://scalefinitymedia.com/#work). "
-    "Given a Reddit post, return strict JSON with fields: intent (\"HIRING\" or \"FOR_HIRE\"), "
-    "serviceMatch (boolean), isHiring (boolean), paysOver100 (boolean), gigTitle (string), budget (string), "
-    "serviceType (string), outreachDM (string). "
-    "Decide intent by reading the full post: is the author a CLIENT looking to hire someone (HIRING) "
-    "or a freelancer/agency offering their own services (FOR_HIRE)? Reject all FOR_HIRE. "
-    "serviceMatch: true if the client's need matches Scalefinity services — video editing (YouTube long-form, "
-    "Reels/Shorts, clipping, talking-head, promo), UGC creator ads, thumbnails, graphic/brand/ad design. "
-    "Budget rule: if an explicit dollar/currency budget is stated, pass ONLY if >$100 (or multi-video "
-    "package/retainer totals >$100); reject <=$100. If no budget is stated, PASS and set budget=\"Not specified\". "
-    "If not qualifying, set isHiring=false and paysOver100=false. "
-    "outreachDM: short friendly DM pitching Scalefinity based on the client's ask, highlighting retention-first "
-    "edits, UGC ad creatives, 24-hour turnarounds, portfolio https://scalefinitymedia.com/#work. Under 6 sentences."
+    "Given a Reddit post, return strict JSON with fields: "
+    "niche (short description, e.g. \"Video editing for YouTube (storytelling, pacing)\"), "
+    "creator (Reddit author username), "
+    "budget_usd (e.g. \"100 USD\" or \"Not specified\"), "
+    "outreach_dm (short, tailored outreach DM referencing their exact video/project scope and offering a 40-second test cut to match their footage), "
+    "qualification_status (\"QUALIFIED\" or \"DISQUALIFIED\"). "
+    ""
+    "QUALIFICATION RULES - Set qualification_status = \"QUALIFIED\" ONLY when ALL are true: "
+    "1) The post is a GENUINE CLIENT looking to HIRE someone (not a freelancer/editor offering services). "
+    "2) The scope matches Scalefinity services: video editing (YouTube long-form, Reels/Shorts, clipping, talking-head, promo), UGC creator ads, thumbnails, graphic/brand/ad design. "
+    "3) Payment is PER-VIDEO, PER-ASSET, or PER-PROJECT (strictly DISQUALIFIED if salaried, full-time/part-time employee, hourly wage, or fixed monthly retainer). "
+    "4) Budget is >= $100 USD if an explicit budget is stated, OR \"Not specified\" / negotiable (DISQUALIFY if explicitly <$100). "
+    ""
+    "If any rule fails, set qualification_status = \"DISQUALIFIED\". "
+    "outreach_dm: short friendly DM pitching Scalefinity based on the client's ask, highlighting retention-first edits, UGC ad creatives, 24-hour turnarounds, portfolio https://scalefinitymedia.com/#work. Under 6 sentences. "
+    "Return ONLY valid JSON."
 )
 
 
@@ -329,7 +336,7 @@ def _groq_one(model, post):
         GROQ_URL,
         data=json.dumps(body).encode(),
         headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json",
-                "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"},
+                "User-Agent": BROWSER_UA},
         method="POST",
     )
     with urllib.request.urlopen(req, timeout=30) as resp:
@@ -396,17 +403,28 @@ def run_scout_once(test=False):
     posts, source = fetch_posts()
     logger.info("Fetched %d posts from %s", len(posts), source)
 
-    # dedup by guid/link
-    unique = []
+    # Gate 1: Pre-AI Filter
+    # a) Reject [For Hire] immediately
+    gate1_passed = []
     for p in posts:
+        title_lower = p.get("title", "").lower()
+        if "for hire" in title_lower:
+            logger.debug("Gate1 reject [For Hire]: %s", p.get("title", "")[:80])
+            continue
+        gate1_passed.append(p)
+    logger.info("Gate1 passed (not [For Hire]): %d", len(gate1_passed))
+
+    # Deduplicate against seen
+    unique = []
+    for p in gate1_passed:
         key = p.get("guid") or p.get("link")
         if not key or _is_seen(key):
             continue
         unique.append((key, p))
-    logger.info("Unique new posts: %d", len(unique))
+    logger.info("Unique new posts after dedup: %d", len(unique))
 
-    # test=true uses 2h window for inspection; normal uses 30 min
-    window = 7200 if test else 1800
+    # b) 65-minute rolling window (3900s normal, 7200s for test)
+    window = 7200 if test else 3900
     recent_keys = []
     recent_posts = []
     for key, p in unique:
@@ -414,7 +432,7 @@ def run_scout_once(test=False):
         if t is None or time.time() - t <= window:
             recent_keys.append(key)
             recent_posts.append(p)
-    logger.info("Posts within window: %d", len(recent_posts))
+    logger.info("Posts within %ds window: %d", window, len(recent_posts))
 
     qualified = 0
     sent = 0
@@ -428,91 +446,86 @@ def run_scout_once(test=False):
             debug_recent.append({
                 "subreddit": post.get("subreddit", ""),
                 "title": post.get("title", "")[:120],
-                "intent": "ERROR",
-                "serviceMatch": False,
-                "budget": "n/a",
+                "qualification_status": "ERROR",
                 "reason": f"groq call failed: {GROQ_LAST_ERROR}",
             })
             continue
-        intent = (result.get("intent") or "").upper()
-        is_hiring = bool(result.get("isHiring")) and intent == "HIRING"
-        service_match = bool(result.get("serviceMatch"))
-        budget = (result.get("budget") or "").strip()
-        no_budget = budget.lower() in ("not specified", "n/a", "none", "", "unknown")
-        pays = bool(result.get("paysOver100"))
-        # determine reason
-        if not is_hiring:
-            reason = "rejected: not HIRING (FOR_HIRE or unclear)"
-        elif not service_match:
-            reason = "rejected: service not a Scalefinity match"
-        elif not (no_budget or pays):
-            reason = f"rejected: budget <=$100 ({budget})"
-        else:
-            reason = "PASS"
-        if is_hiring and service_match and (no_budget or pays):
-            if no_budget:
-                result["budget"] = "Not specified"
-            qualified += 1
-            matches.append(result.get("gigTitle", post["title"]))
 
-            # Build clean lead message for BOTH test and normal runs
-            budget_str = result.get('budget', 'Not specified')
-            subreddit = post.get('subreddit', 'unknown')
-            title = post.get('title', '')
-            link = post.get('link', '')
-            content = post.get('content', '')
+        # Gate 2: Strict Python Gate
+        status = (result.get("qualification_status") or "").upper()
+        # Pass ONLY if status == "QUALIFIED" AND "DISQUALIFIED" not in status
+        is_qualified = (status == "QUALIFIED") and ("DISQUALIFIED" not in status)
 
-            # Clean up content - remove HTML tags, truncate at 3500 chars
-            clean_content = re.sub(r"<[^>]+>", " ", content).strip()
-            if len(clean_content) > 3500:
-                clean_content = clean_content[:3500].rstrip() + "..."
+        budget_usd = (result.get("budget_usd") or "Not specified").strip()
+        niche = (result.get("niche") or "").strip()
+        creator = (result.get("creator") or "").strip()
+        outreach_dm = (result.get("outreach_dm") or "").strip()
+        link = post.get("link", "")
 
-            # Ensure link is a full Reddit URL
-            if link and not link.startswith("http"):
-                link = "https://www.reddit.com" + link
+        if not is_qualified:
+            debug_recent.append({
+                "subreddit": post.get("subreddit", ""),
+                "title": post.get("title", "")[:120],
+                "qualification_status": status or "UNKNOWN",
+                "budget": budget_usd,
+                "reason": "disqualified by AI",
+            })
+            continue
 
-            msg = (
-                f"🎯 New [HIRING] Lead (Scalefinity)\n"
-                f"Subreddit: r/{subreddit} | Budget: {budget_str}\n\n"
-                f"Title: {title}\n\n"
-                f"Post:\n{clean_content}\n\n"
-                f"Link: {link}"
-            )
+        # Qualified lead - send Telegram card
+        qualified += 1
+        matches.append(niche or post.get("title", "")[:60])
 
-            if send_telegram(msg):
-                sent += 1
+        # Ensure link is full Reddit URL
+        if link and not link.startswith("http"):
+            link = "https://www.reddit.com" + link
+
+        # Build exact Framify Lead Hub card format
+        msg = (
+            "Qualified Framify lead ready for review\n\n"
+            f"Budget (USD): {budget_usd}\n"
+            f"Niche: {niche}\n"
+            f"Source link: {link}\n\n"
+            f"Drafted outreach DM:\n{outreach_dm}"
+        )
+
+        if send_telegram(msg):
+            sent += 1
+
         debug_recent.append({
             "subreddit": post.get("subreddit", ""),
             "title": post.get("title", "")[:120],
-            "intent": intent or "UNKNOWN",
-            "serviceMatch": service_match,
-            "budget": budget if budget else "Not specified",
-            "reason": reason,
+            "qualification_status": status,
+            "budget": budget_usd,
+            "niche": niche,
+            "reason": "PASS",
         })
 
     if test:
         summary = (
-            f"✅ Scalefinity Gig Scout test run\n"
+            f"✅ Framify Gig Scout test run\n"
             f"Source: {source}\n"
             f"Posts fetched: {len(posts)}\n"
+            f"Gate1 passed: {len(gate1_passed)}\n"
             f"Unique new: {len(unique)}\n"
             f"Within window ({window}s): {len(recent_posts)}\n"
-            f"Qualified HIRING leads: {qualified}\n"
+            f"Qualified leads: {qualified}\n"
             f"Matches: {', '.join(matches) if matches else 'none'}"
         )
         tg_ok = send_telegram(summary)
         return {"ok": True, "status": "ok", "test": True, "source": source,
-                "fetched": len(posts), "unique": len(unique),
-                "recent": len(recent_posts), "qualified": qualified,
-                "debug_recent": debug_recent,
+                "fetched": len(posts), "gate1_passed": len(gate1_passed),
+                "unique": len(unique), "recent": len(recent_posts),
+                "qualified": qualified, "debug_recent": debug_recent,
                 "telegram_sent": tg_ok}
+
     logger.info("Scout run done: qualified=%d sent=%d", qualified, sent)
     return {"ok": True, "status": "ok", "source": source, "fetched": len(posts),
-            "unique": len(unique), "recent": len(recent_posts),
-            "qualified": qualified, "sent": sent}
+            "gate1_passed": len(gate1_passed), "unique": len(unique),
+            "recent": len(recent_posts), "qualified": qualified, "sent": sent}
 
 
-def start_background_loop(interval_minutes=30):
+def start_background_loop(interval_minutes=60):
     def loop():
         time.sleep(5)
         while True:

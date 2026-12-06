@@ -333,8 +333,41 @@ def _extract_budget(text):
     return None
 
 
+# Pre-AI Gate 1a: Strict [HIRING] title regex
+HIRING_TITLE_REGEX = re.compile(r'(\[\s*hiring\s*\]|\(\s*hiring\s*\)|\bhiring\s*[:\-–—])', re.IGNORECASE)
+
+def _has_hiring_title_tag(title):
+    """Check if title contains explicit [HIRING] tag per spec."""
+    return bool(HIRING_TITLE_REGEX.search(title))
+
+def _has_for_hire_in_title(title):
+    """Check if title contains 'for hire' (case-insensitive)."""
+    return 'for hire' in title.lower()
+
+
+# Pre-AI Gate 1b: Disqualify removed/deleted/empty posts
+REMOVED_DELETED_REGEX = re.compile(r'^\s*\[(removed|deleted)\]\s*$', re.IGNORECASE)
+
+def _is_valid_post_body(content):
+    """Check if post body is valid (not removed, deleted, empty, or too short)."""
+    if not content:
+        return False
+    stripped = re.sub(r'<[^>]+>', '', content).strip()
+    if not stripped:
+        return False
+    if REMOVED_DELETED_REGEX.match(stripped):
+        return False
+    # Check for [removed] or [deleted] anywhere in body as the sole content
+    if stripped.lower() in ('[removed]', '[deleted]'):
+        return False
+    # Minimum 25 characters of real text
+    if len(stripped) < 25:
+        return False
+    return True
+
+
 def _has_low_budget_signal(text):
-    """Quick check for explicit low budget (<$100) signals."""
+    """Quick check for explicit low budget signals."""
     text_lower = text.lower()
     low_signals = [
         r'under\s*\$?\s*100', r'less than\s*\$?\s*100', r'below\s*\$?\s*100',
@@ -365,6 +398,32 @@ def _has_good_budget_signal(text):
         if re.search(pattern, text_lower):
             return True
     return False
+
+
+# Pre-AI Gate 2: Tiered budget detection
+SHORTFORM_KEYWORDS = [
+    'short', 'shorts', 'reel', 'reels', 'tiktok', 'tiktoks',
+    'vertical', 'vertical video', 'short-form', 'short form',
+    '60 second', '60s', '30 second', '30s', '15 second', '15s',
+    'under 60', 'under 30', 'under 15',
+]
+
+def _is_shortform_post(title, content):
+    """Detect if post is about short-form vertical editing (Shorts/Reels/TikToks)."""
+    combined = (title + " " + content).lower()
+    return any(kw in combined for kw in SHORTFORM_KEYWORDS)
+
+
+def _extract_budget_tiered(text):
+    """Extract budget with tiered thresholds: $50+ for short-form, $100+ for long-form/other."""
+    budget = _extract_budget(text)
+    if budget is None:
+        return None, "unknown"
+
+    is_shortform = _is_shortform_post("", text)
+    threshold = 50 if is_shortform else 100
+    tier = "shortform" if is_shortform else "longform"
+    return budget, tier
 
 
 def filter_recent(posts, window=2100):
@@ -435,11 +494,19 @@ GROQ_SYSTEM = (
     "            \"Revenue share\", \"Rev share\", \"Profit split\", \"Percentage of revenue\", "
     "            \"% of revenue\", \"30% of revenue\", \"Commission only\", \"Unpaid\", \"No pay\", "
     "            \"For exposure\", \"Equity only\", \"Deferred payment\" "
-    "4) Budget is >= $100 USD if an explicit budget is stated, OR \"Not specified\" / negotiable / range including >=$100 "
-    "   (DISQUALIFY if explicitly <$100 total, e.g. \"$50\", \"Under $100\", \"Budget $50-80\"). "
-    "   - ACCEPT: \"$100+\", \"$100-500\", \"$200\", \"Negotiable\", \"Not specified\", \"DM for rates\", \"Flexible\", "
-    "            \"$500-1000\", \"$100 each\", \"$150 per video\" "
-    "   - REJECT: \"$50\", \"$75\", \"Under $100\", \"Less than $100\", \"Budget $20\", \"$30-50\" "
+    "4) TIERED BUDGET RULE — explicit budget must meet the correct tier threshold: "
+    "   - SHORT-FORM (Shorts / Reels / TikToks / vertical short-form editing): >= $50 USD "
+    "     (DISQUALIFY if explicitly <$50 total, e.g. \"$10\", \"$25\", \"$45 per short\", \"Under $50\") "
+    "   - LONG-FORM / OTHER (YouTube long-form, thumbnails, graphic design, motion graphics, animation, "
+    "     color grading, sound design, UGC creator ads, other projects): >= $100 USD "
+    "     (DISQUALIFY if explicitly <$100 total, e.g. \"$50\", \"$75\", \"Under $100\", \"Budget $50-80\") "
+    "   - UNSTATED / NEGOTIABLE (\"Not specified\", \"Negotiable\", \"DM for rates\", \"Flexible\", "
+    "     \"Range including >= tier threshold\"): PASSES if genuine [HIRING] client offering paid per-video/per-project work "
+    "     (REJECT salary, hourly, retainer, unpaid, revenue-share posts) "
+    "   - ACCEPT EXAMPLES: \"$50 per short\", \"$75 per reel\", \"$100 per video\", \"$200 per edit\", "
+    "     \"$500-1000\", \"$150 per video\", \"Negotiable\", \"Not specified\", \"DM for rates\" "
+    "   - REJECT EXAMPLES: \"$10 per short\", \"$25 per reel\", \"$45 per tiktok\", "
+    "     \"$50 per video\", \"$75 per video\", \"Under $50\", \"Under $100\", \"Budget $20\" "
     ""
     "If any rule fails, set qualification_status = \"DISQUALIFIED\". "
     "outreach_dm: short friendly DM pitching Scalefinity based on the client's ask, highlighting retention-first edits, UGC ad creatives, 24-hour turnarounds, portfolio https://scalefinitymedia.com/#work. Under 6 sentences. "
@@ -530,8 +597,9 @@ def run_scout_once(test=False):
     logger.info("Fetched %d posts from %s", len(posts), source)
 
     # Gate 1: Pre-AI Filter
-    # a) Reject [For Hire] immediately
-    # b) Positive keyword filter: only pass posts with hiring intent signals
+    # 1a) Strict [HIRING] title requirement + reject "for hire"
+    # 1b) Disqualify removed/deleted/empty posts
+    # 1c) Positive keyword filter: only pass posts with hiring intent signals
     HIRING_KEYWORDS = [
         "looking for", "need", "hiring", "seeking", "want to", "budget",
         "commission", "pay for", "paying for", "willing to pay",
@@ -551,29 +619,47 @@ def run_scout_once(test=False):
     ]
 
     gate1_passed = []
+    gate1_rejects = {"no_hiring_tag": 0, "for_hire_in_title": 0, "invalid_body": 0, "no_hiring_intent": 0, "freelancer_signals": 0}
     for p in posts:
-        title_lower = p.get("title", "").lower()
-        content_lower = p.get("content", "").lower()
+        title = p.get("title", "")
+        content = p.get("content", "")
+        title_lower = title.lower()
+        content_lower = content.lower()
 
-        # Hard reject: freelancer offering services
-        if "for hire" in title_lower:
-            logger.debug("Gate1 reject [For Hire]: %s", p.get("title", "")[:80])
+        # Gate 1a: Strict [HIRING] title tag required
+        if not _has_hiring_title_tag(title):
+            gate1_rejects["no_hiring_tag"] += 1
+            logger.debug("Gate1a reject [No HIRING tag]: %s", title[:80])
+            continue
+
+        # Gate 1a: Reject "for hire" in title
+        if _has_for_hire_in_title(title):
+            gate1_rejects["for_hire_in_title"] += 1
+            logger.debug("Gate1a reject [For Hire in title]: %s", title[:80])
+            continue
+
+        # Gate 1b: Disqualify removed/deleted/empty posts
+        if not _is_valid_post_body(content):
+            gate1_rejects["invalid_body"] += 1
+            logger.debug("Gate1b reject [Invalid body]: %s", title[:80])
             continue
 
         # Check for freelancer signals (strong negative)
         freelancer_score = sum(1 for kw in FREELANCER_KEYWORDS if kw in title_lower or kw in content_lower)
         if freelancer_score >= 2:
-            logger.debug("Gate1 reject [Freelancer signals]: %s", p.get("title", "")[:80])
+            gate1_rejects["freelancer_signals"] += 1
+            logger.debug("Gate1c reject [Freelancer signals]: %s", title[:80])
             continue
 
         # Require at least 1 hiring keyword (positive signal)
         hiring_score = sum(1 for kw in HIRING_KEYWORDS if kw in title_lower or kw in content_lower)
         if hiring_score == 0:
-            logger.debug("Gate1 reject [No hiring intent]: %s", p.get("title", "")[:80])
+            gate1_rejects["no_hiring_intent"] += 1
+            logger.debug("Gate1c reject [No hiring intent]: %s", title[:80])
             continue
 
         gate1_passed.append(p)
-    logger.info("Gate1 passed (hiring intent): %d", len(gate1_passed))
+    logger.info("Gate1 passed: %d (rejects: %s)", len(gate1_passed), gate1_rejects)
 
     # Deduplicate against seen
     unique = []
@@ -584,11 +670,11 @@ def run_scout_once(test=False):
         unique.append((key, p))
     logger.info("Unique new posts after dedup: %d", len(unique))
 
-    # b) Budget pre-filter (catches explicit low-budget posts before Groq)
+    # Budget pre-filter (catches explicit low-budget posts before Groq)
     recent_posts = filter_budget(unique)
     logger.info("After budget pre-filter: %d", len(recent_posts))
 
-    # c) 35-minute rolling window (2100s normal, 7200s for test)
+    # 35-minute rolling window (2100s normal, 7200s for test)
     window = 7200 if test else 2100
     recent_keys = []
     windowed_posts = []

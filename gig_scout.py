@@ -27,31 +27,23 @@ REDDIT_ACCEPT = "application/rss+xml, application/xml;q=0.9, text/xml;q=0.8"
 BROWSER_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 
 SUBREDDITS = [
-    # Core video editing hiring subreddits
+    # Core video editing hiring subreddits (reliable RSS)
     "HireAnEditor",
     "YouTubeEditorsForHire",
     "VideoEditingJobs",
     "FindVideoEditors",
     "CreatorServices",
-    # General freelance/hiring (high volume, need good filtering)
+    # General freelance/hiring (high volume, reliable RSS)
     "forhire",
     "freelance_forhire",
-    # Design/creative adjacent (thumbnails, graphics, UGC)
+    # Design/creative adjacent (thumbnails, graphics, UGC) - reliable RSS
     "DesignJobs",
     "GraphicDesignJobs",
     "HungryArtists",
-    # Additional high-value subreddits
+    # Additional high-value subreddits with confirmed working RSS
     "VideoProduction",
     "videography",
     "NewTubers",
-    "PartneredYoutube",
-    "youtubers",
-    "ContentCreation",
-    "SocialMediaMarketing",
-    "marketing",
-    "advertising",
-    "UGCcreators",
-    "influencermarketing",
 ]
 
 SEEN_FILE = "/tmp/gig_scout_seen.json"
@@ -243,18 +235,10 @@ SUBREDDIT_LIMITS = {
     "DesignJobs": 15,
     "GraphicDesignJobs": 15,
     "HungryArtists": 15,
-    # Tier 4: Adjacent niches (fetch 10)
+    # Tier 4: Adjacent niches with confirmed working RSS (fetch 10)
     "VideoProduction": 10,
     "videography": 10,
     "NewTubers": 10,
-    "PartneredYoutube": 10,
-    "youtubers": 10,
-    "ContentCreation": 10,
-    "SocialMediaMarketing": 10,
-    "marketing": 10,
-    "advertising": 10,
-    "UGCcreators": 10,
-    "influencermarketing": 10,
 }
 
 def fetch_posts():
@@ -443,11 +427,14 @@ GROQ_SYSTEM = (
     "2) The scope matches Scalefinity services: video editing (YouTube long-form, Reels/Shorts, clipping, talking-head, promo), "
     "   UGC creator ads, thumbnails, graphic/brand/ad design, motion graphics, animation, color grading, sound design. "
     "3) Payment is PER-VIDEO, PER-ASSET, or PER-PROJECT (strictly DISQUALIFIED if salaried, "
-    "   full-time/part-time employee, hourly wage, or fixed monthly retainer). "
+    "   full-time/part-time employee, hourly wage, fixed monthly retainer, OR pure revenue-share/profit-split/unpaid deals). "
     "   - ACCEPT: \"Per video\", \"Per project\", \"Per asset\", \"Fixed price\", \"Flat rate\", \"One-time\", "
     "            \"$X per video\", \"$X per edit\", \"Pay per\", \"Budget $X\" "
     "   - REJECT: \"Hourly\", \"$X/hr\", \"Salary\", \"Full-time\", \"Part-time\", \"Monthly retainer\", "
-    "            \"Weekly pay\", \"Annual\", \"W-2\", \"Employee\", \"On payroll\" "
+    "            \"Weekly pay\", \"Annual\", \"W-2\", \"Employee\", \"On payroll\", "
+    "            \"Revenue share\", \"Rev share\", \"Profit split\", \"Percentage of revenue\", "
+    "            \"% of revenue\", \"30% of revenue\", \"Commission only\", \"Unpaid\", \"No pay\", "
+    "            \"For exposure\", \"Equity only\", \"Deferred payment\" "
     "4) Budget is >= $100 USD if an explicit budget is stated, OR \"Not specified\" / negotiable / range including >=$100 "
     "   (DISQUALIFY if explicitly <$100 total, e.g. \"$50\", \"Under $100\", \"Budget $50-80\"). "
     "   - ACCEPT: \"$100+\", \"$100-500\", \"$200\", \"Negotiable\", \"Not specified\", \"DM for rates\", \"Flexible\", "

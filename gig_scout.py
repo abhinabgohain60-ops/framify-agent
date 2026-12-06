@@ -27,16 +27,31 @@ REDDIT_ACCEPT = "application/rss+xml, application/xml;q=0.9, text/xml;q=0.8"
 BROWSER_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 
 SUBREDDITS = [
+    # Core video editing hiring subreddits
     "HireAnEditor",
     "YouTubeEditorsForHire",
     "VideoEditingJobs",
     "FindVideoEditors",
     "CreatorServices",
+    # General freelance/hiring (high volume, need good filtering)
     "forhire",
     "freelance_forhire",
+    # Design/creative adjacent (thumbnails, graphics, UGC)
     "DesignJobs",
     "GraphicDesignJobs",
     "HungryArtists",
+    # Additional high-value subreddits
+    "VideoProduction",
+    "videography",
+    "NewTubers",
+    "PartneredYoutube",
+    "youtubers",
+    "ContentCreation",
+    "SocialMediaMarketing",
+    "marketing",
+    "advertising",
+    "UGCcreators",
+    "influencermarketing",
 ]
 
 SEEN_FILE = "/tmp/gig_scout_seen.json"
@@ -213,15 +228,45 @@ def _fetch_arctic_shift(sub):
     return posts
 
 
+# Subreddit priority tiers (higher = more relevant, fetch more)
+SUBREDDIT_LIMITS = {
+    # Tier 1: Core video editing hiring (fetch 25)
+    "HireAnEditor": 25,
+    "YouTubeEditorsForHire": 25,
+    "VideoEditingJobs": 25,
+    "FindVideoEditors": 25,
+    "CreatorServices": 20,
+    # Tier 2: General freelance (fetch 15)
+    "forhire": 15,
+    "freelance_forhire": 15,
+    # Tier 3: Design/creative (fetch 15)
+    "DesignJobs": 15,
+    "GraphicDesignJobs": 15,
+    "HungryArtists": 15,
+    # Tier 4: Adjacent niches (fetch 10)
+    "VideoProduction": 10,
+    "videography": 10,
+    "NewTubers": 10,
+    "PartneredYoutube": 10,
+    "youtubers": 10,
+    "ContentCreation": 10,
+    "SocialMediaMarketing": 10,
+    "marketing": 10,
+    "advertising": 10,
+    "UGCcreators": 10,
+    "influencermarketing": 10,
+}
+
 def fetch_posts():
     """Staggered per-subreddit fetch with Arctic Shift fallback. Returns (posts, source)."""
     combined = []
     ok_count = 0
     for i, sub in enumerate(SUBREDDITS):
+        limit = SUBREDDIT_LIMITS.get(sub, 10)
         fetched = False
         for host in ("old.reddit.com", "www.reddit.com"):
             try:
-                url = f"https://{host}/r/{sub}/new/.rss?limit=15"
+                url = f"https://{host}/r/{sub}/new/.rss?limit={limit}"
                 status, body = _http_get(url, accept=REDDIT_ACCEPT)
                 if status == 200:
                     parsed = _parse_rss(body)
@@ -247,7 +292,7 @@ def fetch_posts():
             except Exception as e:
                 logger.warning("arctic-shift %s failed: %s", sub, e)
         if i < len(SUBREDDITS) - 1:
-            time.sleep(2)
+            time.sleep(1)  # Reduced from 2s for faster cycles
     if combined:
         return combined, f"staggered rss+arctic ({ok_count}/{len(SUBREDDITS)} subs)"
 
@@ -277,6 +322,67 @@ def _post_time(post):
     return None
 
 
+# Budget pattern for quick pre-filtering
+BUDGET_PATTERNS = [
+    r'\$\s*(\d+(?:,\d{3})*(?:\.\d+)?)\s*[kK]',  # $Xk or $X.K
+    r'\$\s*(\d+(?:,\d{3})*(?:\.\d+)?)',  # $X or $X.XX
+    r'(\d+(?:,\d{3})*(?:\.\d+)?)\s*[kK]\s*(?:usd|USD|\$)',  # Xk USD
+    r'budget\s*:?\s*\$?\s*(\d+(?:,\d{3})*(?:\.\d+)?)',  # budget: $X
+    r'paying\s*\$?\s*(\d+(?:,\d{3})*(?:\.\d+)?)',  # paying $X
+    r'rate\s*:?\s*\$?\s*(\d+(?:,\d{3})*(?:\.\d+)?)',  # rate: $X
+]
+
+def _extract_budget(text):
+    """Extract first budget-like number from text. Returns float or None."""
+    text_lower = text.lower()
+    for pattern in BUDGET_PATTERNS:
+        matches = re.findall(pattern, text_lower, re.IGNORECASE)
+        if matches:
+            try:
+                val = float(matches[0].replace(',', ''))
+                # Check if it was in thousands
+                if 'k' in pattern.lower() or 'k' in text_lower[max(0, text_lower.index(matches[0])-5):text_lower.index(matches[0])+len(matches[0])+5]:
+                    val *= 1000
+                return val
+            except Exception:
+                continue
+    return None
+
+
+def _has_low_budget_signal(text):
+    """Quick check for explicit low budget (<$100) signals."""
+    text_lower = text.lower()
+    low_signals = [
+        r'under\s*\$?\s*100', r'less than\s*\$?\s*100', r'below\s*\$?\s*100',
+        r'\$\s*([1-9]\d?)\s*(?![\d,])',  # $1-$99 not followed by more digits
+        r'budget\s*\$?\s*([1-9]\d?)\s*(?![\d,])',
+        r'cheap', r'low budget', r'tight budget', r'\$50', r'\$75', r'\$80', r'\$90', r'\$95',
+    ]
+    for pattern in low_signals:
+        if re.search(pattern, text_lower):
+            return True
+    return False
+
+
+def _has_good_budget_signal(text):
+    """Quick check for good budget (>= $100) signals."""
+    text_lower = text.lower()
+    good_signals = [
+        r'\$\s*(?:[1-9]\d{2,}|[2-9]\d{2,})',  # $100+
+        r'\$\s*1\s*[,.]?\s*00',  # $100, $1,000
+        r'[2-9]\d{2,}\s*(?:usd|USD|\$)',  # 200+ USD
+        r'1\s*[,.]?\s*00\s*(?:usd|USD|\$)',  # 100 USD
+        r'per video', r'per project', r'per edit', r'per asset',
+        r'fixed price', r'flat rate', r'one.time',
+        r'negotiable', r'dm for rates', r'flexible',
+        r'\$[2-9]\d{2,}',  # $200+
+    ]
+    for pattern in good_signals:
+        if re.search(pattern, text_lower):
+            return True
+    return False
+
+
 def filter_recent(posts, window=2100):
     """Filter posts within the rolling window (default 35 min = 2100 seconds)."""
     now = time.time()
@@ -290,6 +396,25 @@ def filter_recent(posts, window=2100):
         if now - t <= window:
             out.append(p)
     return out
+
+
+def filter_budget(posts):
+    """Pre-filter posts by budget signals before Groq. Keeps unknown, filters explicit low."""
+    filtered = []
+    for p in posts:
+        title = p.get("title", "")
+        content = p.get("content", "")
+        combined = title + " " + content
+
+        # If explicit low budget signal, reject early
+        if _has_low_budget_signal(combined):
+            # But allow if also has good budget signal (conflict = let Groq decide)
+            if not _has_good_budget_signal(combined):
+                logger.debug("Budget pre-filter reject (low budget): %s", title[:80])
+                continue
+        filtered.append(p)
+    logger.info("Budget pre-filter: %d -> %d", len(posts), len(filtered))
+    return filtered
 
 
 def _strip_json_fences(text):
@@ -311,9 +436,23 @@ GROQ_SYSTEM = (
     ""
     "QUALIFICATION RULES - Set qualification_status = \"QUALIFIED\" ONLY when ALL are true: "
     "1) The post is a GENUINE CLIENT looking to HIRE someone (not a freelancer/editor offering services). "
-    "2) The scope matches Scalefinity services: video editing (YouTube long-form, Reels/Shorts, clipping, talking-head, promo), UGC creator ads, thumbnails, graphic/brand/ad design. "
-    "3) Payment is PER-VIDEO, PER-ASSET, or PER-PROJECT (strictly DISQUALIFIED if salaried, full-time/part-time employee, hourly wage, or fixed monthly retainer). "
-    "4) Budget is >= $100 USD if an explicit budget is stated, OR \"Not specified\" / negotiable (DISQUALIFY if explicitly <$100). "
+    "   - ACCEPT: \"Looking for editor\", \"Need someone to edit\", \"Hiring video editor\", \"Seeking editor\", "
+    "            \"Want to pay for\", \"Budget for editing\", \"Commissioning\", \"Need help with editing\" "
+    "   - REJECT: \"For hire\", \"Offering services\", \"Available for work\", \"My rates\", \"I edit videos\", "
+    "            \"Freelancer available\", \"Editor for hire\", \"Looking for work\", \"Open to commissions\" "
+    "2) The scope matches Scalefinity services: video editing (YouTube long-form, Reels/Shorts, clipping, talking-head, promo), "
+    "   UGC creator ads, thumbnails, graphic/brand/ad design, motion graphics, animation, color grading, sound design. "
+    "3) Payment is PER-VIDEO, PER-ASSET, or PER-PROJECT (strictly DISQUALIFIED if salaried, "
+    "   full-time/part-time employee, hourly wage, or fixed monthly retainer). "
+    "   - ACCEPT: \"Per video\", \"Per project\", \"Per asset\", \"Fixed price\", \"Flat rate\", \"One-time\", "
+    "            \"$X per video\", \"$X per edit\", \"Pay per\", \"Budget $X\" "
+    "   - REJECT: \"Hourly\", \"$X/hr\", \"Salary\", \"Full-time\", \"Part-time\", \"Monthly retainer\", "
+    "            \"Weekly pay\", \"Annual\", \"W-2\", \"Employee\", \"On payroll\" "
+    "4) Budget is >= $100 USD if an explicit budget is stated, OR \"Not specified\" / negotiable / range including >=$100 "
+    "   (DISQUALIFY if explicitly <$100 total, e.g. \"$50\", \"Under $100\", \"Budget $50-80\"). "
+    "   - ACCEPT: \"$100+\", \"$100-500\", \"$200\", \"Negotiable\", \"Not specified\", \"DM for rates\", \"Flexible\", "
+    "            \"$500-1000\", \"$100 each\", \"$150 per video\" "
+    "   - REJECT: \"$50\", \"$75\", \"Under $100\", \"Less than $100\", \"Budget $20\", \"$30-50\" "
     ""
     "If any rule fails, set qualification_status = \"DISQUALIFIED\". "
     "outreach_dm: short friendly DM pitching Scalefinity based on the client's ask, highlighting retention-first edits, UGC ad creatives, 24-hour turnarounds, portfolio https://scalefinitymedia.com/#work. Under 6 sentences. "
@@ -405,14 +544,49 @@ def run_scout_once(test=False):
 
     # Gate 1: Pre-AI Filter
     # a) Reject [For Hire] immediately
+    # b) Positive keyword filter: only pass posts with hiring intent signals
+    HIRING_KEYWORDS = [
+        "looking for", "need", "hiring", "seeking", "want to", "budget",
+        "commission", "pay for", "paying for", "willing to pay",
+        "editor", "edit", "video", "thumbnail", "motion graphics",
+        "animation", "reels", "shorts", "ugc", "creator ads",
+        "color grading", "sound design", "post production",
+        "video production", "content creation", "clipping",
+        "talking head", "promo", "advertisement", "ad creatives",
+        "fixed price", "flat rate", "per video", "per project",
+        "per edit", "one-time", "dm for", "negotiable"
+    ]
+    FREELANCER_KEYWORDS = [
+        "for hire", "offering services", "available for", "my rates",
+        "i edit", "i do", "freelancer", "editor for hire",
+        "looking for work", "open to commissions", "available now",
+        "portfolio", "my work", "hire me", "dm me for"
+    ]
+
     gate1_passed = []
     for p in posts:
         title_lower = p.get("title", "").lower()
+        content_lower = p.get("content", "").lower()
+
+        # Hard reject: freelancer offering services
         if "for hire" in title_lower:
             logger.debug("Gate1 reject [For Hire]: %s", p.get("title", "")[:80])
             continue
+
+        # Check for freelancer signals (strong negative)
+        freelancer_score = sum(1 for kw in FREELANCER_KEYWORDS if kw in title_lower or kw in content_lower)
+        if freelancer_score >= 2:
+            logger.debug("Gate1 reject [Freelancer signals]: %s", p.get("title", "")[:80])
+            continue
+
+        # Require at least 1 hiring keyword (positive signal)
+        hiring_score = sum(1 for kw in HIRING_KEYWORDS if kw in title_lower or kw in content_lower)
+        if hiring_score == 0:
+            logger.debug("Gate1 reject [No hiring intent]: %s", p.get("title", "")[:80])
+            continue
+
         gate1_passed.append(p)
-    logger.info("Gate1 passed (not [For Hire]): %d", len(gate1_passed))
+    logger.info("Gate1 passed (hiring intent): %d", len(gate1_passed))
 
     # Deduplicate against seen
     unique = []
@@ -423,16 +597,22 @@ def run_scout_once(test=False):
         unique.append((key, p))
     logger.info("Unique new posts after dedup: %d", len(unique))
 
-    # b) 35-minute rolling window (2100s normal, 7200s for test)
+    # b) Budget pre-filter (catches explicit low-budget posts before Groq)
+    recent_posts = filter_budget(unique)
+    logger.info("After budget pre-filter: %d", len(recent_posts))
+
+    # c) 35-minute rolling window (2100s normal, 7200s for test)
     window = 7200 if test else 2100
     recent_keys = []
-    recent_posts = []
-    for key, p in unique:
+    windowed_posts = []
+    for p in recent_posts:
+        key = p.get("guid") or p.get("link")
         t = _post_time(p)
         if t is None or time.time() - t <= window:
             recent_keys.append(key)
-            recent_posts.append(p)
-    logger.info("Posts within %ds window: %d", window, len(recent_posts))
+            windowed_posts.append(p)
+    logger.info("Posts within %ds window: %d", window, len(windowed_posts))
+    recent_posts = windowed_posts
 
     qualified = 0
     sent = 0

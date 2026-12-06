@@ -9,21 +9,21 @@ logger = logging.getLogger("framify-agent")
 
 app = Flask(__name__)
 
-# Start background gig scout loop on import (guarded)
-_scout_started = False
-def _start_scout():
-    global _scout_started
-    if _scout_started:
-        return
-    _scout_started = True
-    try:
-        from gig_scout import start_background_loop
-        # 30-minute interval matching the 35-minute window with 5-minute overlap
-        start_background_loop(30)
-    except Exception as e:
-        logger.error("Failed to start gig scout: %s", e)
+# Start background gig scout loop on import (guarded) — DISABLED: now handled by n8n workflow "Scalefinity Reddit Scout (30m Trigger)"
+# _scout_started = False
+# def _start_scout():
+#     global _scout_started
+#     if _scout_started:
+#         return
+#     _scout_started = True
+#     try:
+#         from gig_scout import start_background_loop
+#         # 30-minute interval matching the 35-minute window with 5-minute overlap
+#         start_background_loop(30)
+#     except Exception as e:
+#         logger.error("Failed to start gig scout: %s", e)
 
-_start_scout()
+# _start_scout()
 
 @app.route("/", methods=["GET"])
 def index():

@@ -346,10 +346,18 @@ def _has_for_hire_in_title(title):
 
 
 # Pre-AI Gate 1b: Disqualify removed/deleted/empty posts
-REMOVED_DELETED_REGEX = re.compile(r'^\s*\[(removed|deleted)\]\s*$', re.IGNORECASE)
+# Matches: [removed], [deleted], [ Removed by moderator ], [ Deleted by user ], etc.
+REMOVED_DELETED_REGEX = re.compile(r'^\s*\[\s*(removed|deleted).*\]\s*$', re.IGNORECASE)
 
-def _is_valid_post_body(content):
-    """Check if post body is valid (not removed, deleted, empty, or too short)."""
+def _is_valid_post_body(content, title=""):
+    """Check if post body and title are valid (not removed, deleted, empty, or too short)."""
+    # Check title for removed/deleted markers first
+    title_stripped = re.sub(r'<[^>]+>', '', title).strip()
+    if REMOVED_DELETED_REGEX.match(title_stripped):
+        return False
+    if title_stripped.lower() in ('[removed]', '[deleted]'):
+        return False
+
     if not content:
         return False
     stripped = re.sub(r'<[^>]+>', '', content).strip()
@@ -639,7 +647,7 @@ def run_scout_once(test=False):
             continue
 
         # Gate 1b: Disqualify removed/deleted/empty posts
-        if not _is_valid_post_body(content):
+        if not _is_valid_post_body(content, title):
             gate1_rejects["invalid_body"] += 1
             logger.debug("Gate1b reject [Invalid body]: %s", title[:80])
             continue

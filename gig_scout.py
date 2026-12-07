@@ -450,19 +450,32 @@ def filter_recent(posts, window=2100):
 
 
 def filter_budget(posts):
-    """Pre-filter posts by budget signals before Groq. Keeps unknown, filters explicit low."""
+    """Pre-filter posts by budget signals before Groq. Keeps unknown, filters explicit low (tier-aware)."""
     filtered = []
     for p in posts:
         title = p.get("title", "")
         content = p.get("content", "")
         combined = title + " " + content
 
-        # If explicit low budget signal, reject early
-        if _has_low_budget_signal(combined):
-            # But allow if also has good budget signal (conflict = let Groq decide)
-            if not _has_good_budget_signal(combined):
-                logger.debug("Budget pre-filter reject (low budget): %s", title[:80])
+        # Detect if short-form to apply correct threshold
+        is_shortform = _is_shortform_post(title, content)
+        threshold = 50 if is_shortform else 100
+
+        # Extract explicit budget number
+        budget = _extract_budget(combined)
+        if budget is not None:
+            if budget < threshold:
+                logger.debug("Budget pre-filter reject (explicit %s < %d): %s",
+                           f"${budget:.0f}", threshold, title[:80])
                 continue
+            # Budget meets threshold - keep
+        else:
+            # No explicit budget - check for low budget signals
+            if _has_low_budget_signal(combined):
+                # But allow if also has good budget signal (conflict = let Groq decide)
+                if not _has_good_budget_signal(combined):
+                    logger.debug("Budget pre-filter reject (low budget signal): %s", title[:80])
+                    continue
         filtered.append(p)
     logger.info("Budget pre-filter: %d -> %d", len(posts), len(filtered))
     return filtered

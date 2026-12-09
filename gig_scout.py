@@ -720,22 +720,24 @@ def run_scout_once(test=False):
         unique.append((key, p))
     logger.info("Unique new posts after dedup: %d", len(unique))
 
-    # Budget pre-filter (catches explicit low-budget posts before Groq)
-    recent_posts = filter_budget(unique)
-    logger.info("After budget pre-filter: %d", len(recent_posts))
+    # Budget pre-filter (catches explicit low-budget posts before Groq).
+    # filter_budget expects post dicts; unique holds (key, post) tuples, so
+    # pass the posts and rebuild keyed pairs by guid/link afterwards.
+    budget_ok = filter_budget([p for _, p in unique])
+    ok_keys = {p.get("guid") or p.get("link") for p in budget_ok}
+    unique = [(k, p) for k, p in unique if k in ok_keys]
+    logger.info("After budget pre-filter: %d", len(unique))
 
     # 35-minute rolling window (2100s normal, 7200s for test)
     window = 7200 if test else 2100
     recent_keys = []
-    windowed_posts = []
-    for p in recent_posts:
-        key = p.get("guid") or p.get("link")
+    recent_posts = []
+    for key, p in unique:
         t = _post_time(p)
         if t is None or time.time() - t <= window:
             recent_keys.append(key)
-            windowed_posts.append(p)
-    logger.info("Posts within %ds window: %d", window, len(windowed_posts))
-    recent_posts = windowed_posts
+            recent_posts.append(p)
+    logger.info("Posts within %ds window: %d", window, len(recent_posts))
 
     qualified = 0
     sent = 0

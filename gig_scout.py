@@ -9,6 +9,7 @@ import urllib.error
 import urllib.parse
 from datetime import datetime, timezone
 from xml.etree import ElementTree as ET
+from bs4 import BeautifulSoup
 
 logger = logging.getLogger("gig_scout")
 
@@ -316,6 +317,7 @@ BUDGET_PATTERNS = [
     r'rate\s*:?\s*\$?\s*(\d+(?:,\d{3})*(?:\.\d+)?)',  # rate: $X
 ]
 
+
 def _extract_budget(text):
     """Extract first budget-like number from text. Returns float or None."""
     text_lower = text.lower()
@@ -336,40 +338,66 @@ def _extract_budget(text):
 # Pre-AI Gate 1a: Strict [HIRING] title regex
 HIRING_TITLE_REGEX = re.compile(r'(\[\s*hiring\s*\]|\(\s*hiring\s*\)|\bhiring\s*[:\-–—])', re.IGNORECASE)
 
+# Rule A: Reject [for hire] variations (for-hire, for_hire, for hire)
+FOR_HIRE_REGEX = re.compile(r'\bfor[\s\-_]*hire\b', re.IGNORECASE)
+
+
 def _has_hiring_title_tag(title):
     """Check if title contains explicit [HIRING] tag per spec."""
     return bool(HIRING_TITLE_REGEX.search(title))
 
+
 def _has_for_hire_in_title(title):
-    """Check if title contains 'for hire' (case-insensitive)."""
-    return 'for hire' in title.lower()
+    """Check if title contains 'for hire' variations (for-hire, for_hire, for hire)."""
+    return bool(FOR_HIRE_REGEX.search(title))
 
 
 # Pre-AI Gate 1b: Disqualify removed/deleted/empty posts
 # Matches: [removed], [deleted], [ Removed by moderator ], [ Deleted by user ], etc.
 REMOVED_DELETED_REGEX = re.compile(r'^\s*\[\s*(removed|deleted).*\]\s*$', re.IGNORECASE)
 
-def _is_valid_post_body(content, title=""):
-    """Check if post body and title are valid (not removed, deleted, empty, or too short)."""
+# Also catch [removed] or [deleted] anywhere in body as sole content
+REMOVED_DELETED_ANYWHERE_REGEX = re.compile(r'\[\s*(removed|deleted).*\]', re.IGNORECASE)
+
+
+def _normalize_text(text):
+    """Normalize text: collapse whitespace, strip HTML."""
+    if not text:
+        return ""
+    # Strip HTML first
+    text = BeautifulSoup(text, "html.parser").get_text()
+    # Collapse whitespace
+    return re.sub(r'\s+', ' ', text).strip()
+
+
+def _is_valid_post_body(raw_content, raw_title):
+    """
+    Hard Gate 1b: Reject [removed], [deleted], empty, or too-short posts.
+    Returns False if post should be rejected.
+    """
+    # Normalize title and body
+    clean_title = _normalize_text(raw_title)
+    clean_body = _normalize_text(raw_content)
+
     # Check title for removed/deleted markers first
-    title_stripped = re.sub(r'<[^>]+>', '', title).strip()
-    if REMOVED_DELETED_REGEX.match(title_stripped):
+    if REMOVED_DELETED_REGEX.match(clean_title):
         return False
-    if title_stripped.lower() in ('[removed]', '[deleted]'):
+    if clean_title.lower() in ('[removed]', '[deleted]'):
         return False
 
-    if not content:
+    # Check body
+    if not clean_body:
         return False
-    stripped = re.sub(r'<[^>]+>', '', content).strip()
-    if not stripped:
-        return False
-    if REMOVED_DELETED_REGEX.match(stripped):
+    if REMOVED_DELETED_REGEX.match(clean_body):
         return False
     # Check for [removed] or [deleted] anywhere in body as the sole content
-    if stripped.lower() in ('[removed]', '[deleted]'):
+    if clean_body.lower() in ('[removed]', '[deleted]'):
+        return False
+    # If body contains [removed] or [deleted] anywhere, reject
+    if REMOVED_DELETED_ANYWHERE_REGEX.search(clean_body):
         return False
     # Minimum 25 characters of real text
-    if len(stripped) < 25:
+    if len(clean_body) < 25:
         return False
     return True
 
@@ -415,6 +443,7 @@ SHORTFORM_KEYWORDS = [
     '60 second', '60s', '30 second', '30s', '15 second', '15s',
     'under 60', 'under 30', 'under 15',
 ]
+
 
 def _is_shortform_post(title, content):
     """Detect if post is about short-form vertical editing (Shorts/Reels/TikToks)."""
@@ -617,8 +646,8 @@ def run_scout_once(test=False):
     posts, source = fetch_posts()
     logger.info("Fetched %d posts from %s", len(posts), source)
 
-    # Gate 1: Pre-AI Filter
-    # 1a) Strict [HIRING] title requirement + reject "for hire"
+    # Gate 1: Pre-AI Filter (HARD GATES - no AI needed)
+    # 1a) Strict [HIRING] title requirement + reject "for hire" variations
     # 1b) Disqualify removed/deleted/empty posts
     # 1c) Positive keyword filter: only pass posts with hiring intent signals
     HIRING_KEYWORDS = [
@@ -642,41 +671,41 @@ def run_scout_once(test=False):
     gate1_passed = []
     gate1_rejects = {"no_hiring_tag": 0, "for_hire_in_title": 0, "invalid_body": 0, "no_hiring_intent": 0, "freelancer_signals": 0}
     for p in posts:
-        title = p.get("title", "")
-        content = p.get("content", "")
-        title_lower = title.lower()
-        content_lower = content.lower()
+        raw_title = p.get("title", "")
+        raw_content = p.get("content", "")
+        title_lower = raw_title.lower()
+        content_lower = raw_content.lower()
 
         # Gate 1a: Strict [HIRING] title tag required
-        if not _has_hiring_title_tag(title):
+        if not _has_hiring_title_tag(raw_title):
             gate1_rejects["no_hiring_tag"] += 1
-            logger.debug("Gate1a reject [No HIRING tag]: %s", title[:80])
+            logger.debug("Gate1a reject [No HIRING tag]: %s", raw_title[:80])
             continue
 
-        # Gate 1a: Reject "for hire" in title
-        if _has_for_hire_in_title(title):
+        # Gate 1a: Reject "for hire" variations in title (for-hire, for_hire, for hire)
+        if _has_for_hire_in_title(raw_title):
             gate1_rejects["for_hire_in_title"] += 1
-            logger.debug("Gate1a reject [For Hire in title]: %s", title[:80])
+            logger.debug("Gate1a reject [For Hire in title]: %s", raw_title[:80])
             continue
 
-        # Gate 1b: Disqualify removed/deleted/empty posts
-        if not _is_valid_post_body(content, title):
+        # Gate 1b: Disqualify removed/deleted/empty posts (normalizes internally)
+        if not _is_valid_post_body(raw_content, raw_title):
             gate1_rejects["invalid_body"] += 1
-            logger.debug("Gate1b reject [Invalid body]: %s", title[:80])
+            logger.debug("Gate1b reject [Invalid body]: %s", raw_title[:80])
             continue
 
         # Check for freelancer signals (strong negative)
         freelancer_score = sum(1 for kw in FREELANCER_KEYWORDS if kw in title_lower or kw in content_lower)
         if freelancer_score >= 2:
             gate1_rejects["freelancer_signals"] += 1
-            logger.debug("Gate1c reject [Freelancer signals]: %s", title[:80])
+            logger.debug("Gate1c reject [Freelancer signals]: %s", raw_title[:80])
             continue
 
         # Require at least 1 hiring keyword (positive signal)
         hiring_score = sum(1 for kw in HIRING_KEYWORDS if kw in title_lower or kw in content_lower)
         if hiring_score == 0:
             gate1_rejects["no_hiring_intent"] += 1
-            logger.debug("Gate1c reject [No hiring intent]: %s", title[:80])
+            logger.debug("Gate1c reject [No hiring intent]: %s", raw_title[:80])
             continue
 
         gate1_passed.append(p)
@@ -746,7 +775,7 @@ def run_scout_once(test=False):
             })
             continue
 
-        # Qualified lead - send Telegram card
+        # Qualified lead - send Telegram card (Framify Lead Hub format)
         qualified += 1
         matches.append(niche or post.get("title", "")[:60])
 

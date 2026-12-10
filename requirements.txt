@@ -1,2 +1,17 @@
-flask>=3.0
+google-genai
+groq
+python-telegram-bot
+fastapi
+uvicorn
+duckduckgo-search
+e2b-code-interpreter
+supabase
+pillow
+matplotlib
+PyGithub
+apscheduler
+praw
+composio
+yt-dlp
 beautifulsoup4>=4.12
+agent-reach @ https://github.com/Panniantong/agent-reach/archive/main.zip

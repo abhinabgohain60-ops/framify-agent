@@ -1,66 +1,50 @@
 import os
-import json
 import logging
-from flask import Flask, jsonify, request
-import ast
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("framify-agent")
 
-app = Flask(__name__)
+api = FastAPI(title="framify-agent")
 
-# Start background gig scout loop on import (guarded) — DISABLED: now handled by n8n workflow "Scalefinity Reddit Scout (30m Trigger)"
-# _scout_started = False
-# def _start_scout():
-#     global _scout_started
-#     if _scout_started:
-#         return
-#     _scout_started = True
-#     try:
-#         from gig_scout import start_background_loop
-#         # 30-minute interval matching the 35-minute window with 5-minute overlap
-#         start_background_loop(30)
-#     except Exception as e:
-#         logger.error("Failed to start gig scout: %s", e)
+_scout_started = False
+def _start_scout():
+    global _scout_started
+    if _scout_started:
+        return
+    _scout_started = True
+    try:
+        from gig_scout import start_background_loop
+        start_background_loop(30)
+    except Exception as e:
+        logger.error("Failed to start gig scout: %s", e)
 
+# DISABLED: import-time background loop removed — scout runs are now triggered
+# exclusively by the n8n workflow "Scalefinity Reddit Scout (30m Trigger)"
+# (TWEYGob8pRx9qoup) via GET /scout. Running both caused double fetches, double
+# Groq calls, and duplicate Telegram alerts.
 # _start_scout()
 
-@app.route("/", methods=["GET"])
+@api.get("/")
 def index():
-    return jsonify({
-        "status": "GREEN",
-        "agent": "Chintu",
-        "reasoning_engine": "Active & Fully Operational",
-        "repository": "abhinabgohain60-ops/framify-agent",
-        "subsystems": {
-            "github_integration": "GREEN",
-            "e2b_sandbox": "GREEN",
-            "web_scrapers": "GREEN",
-            "lead_hunting": "GREEN",
-            "hugging_face": "GREEN",
-            "email_dispatch": "GREEN",
-            "cron_scheduler": "GREEN",
-            "supabase_memory": "GREEN",
-            "gig_scout": "GREEN"
-        }
-    })
+    return {"status": "GREEN", "agent": "Chintu", "repository": "abhinabgohain60-ops/framify-agent."}
 
-@app.route("/health", methods=["GET"])
+@api.get("/health")
 def health():
-    return jsonify({"status": "healthy", "service": "framify-agent-gateway", "reasoning": "resolved"})
+    return {"status": "healthy", "service": "framify-agent-gateway"}
 
-@app.route("/scout", methods=["GET"])
-def scout():
+@api.get("/scout")
+def scout(test: bool = False):
     try:
-        test = request.args.get("test", "").lower() in ("1", "true", "yes")
         from gig_scout import run_scout_once
         result = run_scout_once(test=test)
-        code = 200 if result.get("status") == "ok" else 500
-        return jsonify(result), code
+        return result
     except Exception as e:
         logger.error("Scout endpoint error: %s", e)
-        return jsonify({"ok": False, "error": str(e)}), 500
+        return JSONResponse({"ok": False, "error": str(e)}, status_code=500)
 
 if __name__ == "__main__":
-    port = int(os.environ.get("PORT", 8080))
-    app.run(host="0.0.0.0", port=port)
+    import uvicorn
+    port = int(os.environ.get("PORT", 10000))
+    uvicorn.run("main:api", host="0.0.0.0", port=port)

@@ -1,0 +1,63 @@
+{
+  "agent_id": "t1_worker_beta",
+  "nickname": "Launch Hunter Beta",
+  "team": "team_1",
+  "role": "agency_launch_hunter",
+  "search_angles": [
+    {
+      "name": "founder_launching",
+      "query": "founder launching OR startup launch OR product launch",
+      "category": "launch",
+      "min_budget": 100,
+      "priority": 1
+    },
+    {
+      "name": "viral_thread_amplification",
+      "query": "viral thread OR thread blew up OR viral tweet need video",
+      "category": "amplification",
+      "min_budget": 100,
+      "priority": 2
+    },
+    {
+      "name": "thumbnail_design_requests",
+      "query": "need thumbnail OR thumbnail design OR looking for designer",
+      "category": "design",
+      "min_budget": 100,
+      "priority": 3
+    },
+    {
+      "name": "product_video_photography",
+      "query": "product video OR product photography OR demo video need",
+      "category": "product",
+      "min_budget": 100,
+      "priority": 4
+    },
+    {
+      "name": "launch_video_needs",
+      "query": "launch video OR app demo video OR saas launch video",
+      "category": "launch",
+      "min_budget": 100,
+      "priority": 5
+    },
+    {
+      "name": "branding_identity_requests",
+      "query": "need branding OR brand identity OR visual identity designer",
+      "category": "design",
+      "min_budget": 100,
+      "priority": 6
+    }
+  ],
+  "mutation_rate": 0.15,
+  "daily_query_limit": 20,
+  "min_budget": 50,
+  "qualification_rules": {
+    "shorts_min": 50,
+    "longform_min": 100,
+    "design_min": 100,
+    "for_hire_reject": true,
+    "salary_hourly_revshare_reject": true,
+    "per_project_only": true
+  },
+  "rotation_schedule": "daily",
+  "performance_tracking": true
+}

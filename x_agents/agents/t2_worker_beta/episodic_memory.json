@@ -1,0 +1,18 @@
+{
+  "dms_sent": [],
+  "approaches_used": [],
+  "similarity_scores": [],
+  "proof_assets_used": [],
+  "replies_received": [],
+  "positive_replies": [],
+  "willing_detections": [],
+  "approach_performance": {
+    "direct_authority": { "sent": 0, "replies": 0, "willing": 0 },
+    "social_proof": { "sent": 0, "replies": 0, "willing": 0 },
+    "concrete_results": { "sent": 0, "replies": 0, "willing": 0 }
+  },
+  "lessons_learned": [],
+  "total_dms_sent": 0,
+  "rolling_72h_score": 0,
+  "last_timestamp": 0
+}

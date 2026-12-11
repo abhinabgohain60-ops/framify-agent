@@ -1,0 +1,15 @@
+{
+  "leads_analyzed": [],
+  "tier_decisions": [],
+  "routing_decisions": [],
+  "budget_allocations": [],
+  "tier_performance": {
+    "hot": { "routed": 0, "replies": 0, "conversions": 0 },
+    "warm": { "routed": 0, "replies": 0, "conversions": 0 },
+    "cold": { "routed": 0, "replies": 0, "conversions": 0 }
+  },
+  "lessons_learned": [],
+  "total_leads_processed": 0,
+  "rolling_72h_score": 0,
+  "last_timestamp": 0
+}

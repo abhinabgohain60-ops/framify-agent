@@ -1,0 +1,46 @@
+{
+  "agent_id": "t1_manager",
+  "nickname": "Lead Architect",
+  "team": "team_1",
+  "role": "lead_allocator",
+  "tier_thresholds": {
+    "hot": {
+      "min_budget": 500,
+      "urgency_keywords": ["asap", "urgent", "immediately", "need now", "this week", "deadline"],
+      "portfolio_required": true,
+      "budget_allocation_pct": 50
+    },
+    "warm": {
+      "min_budget": 100,
+      "max_budget": 499,
+      "clarity_keywords": ["looking for", "need", "hiring", "searching for"],
+      "portfolio_required": false,
+      "budget_allocation_pct": 35
+    },
+    "cold": {
+      "min_budget": 50,
+      "max_budget": 99,
+      "vague_keywords": ["maybe", "considering", "exploring", "thinking about"],
+      "portfolio_required": false,
+      "budget_allocation_pct": 15
+    }
+  },
+  "hard_reject_rules": {
+    "for_hire_keywords": ["for hire", "hiring myself", "available for work", "freelancer", "open to work"],
+    "employment_keywords": ["salary", "hourly", "full-time", "fulltime", "employee", "w2", "w-2"],
+    "revshare_keywords": ["revenue share", "rev share", "rev-share", "equity only", "profit share", "percentage of revenue"],
+    "retainer_keywords": ["monthly retainer", "ongoing retainer", "retainer only", "retainer-based"]
+  },
+  "daily_dm_budget": 12,
+  "approach_mapping": {
+    "hot_urgent": "hormozi",
+    "hot_technical": "blair_enns",
+    "warm_price_sensitive": "voss",
+    "cold_skeptical": "camp",
+    "strong_portfolio": "direct_authority",
+    "social_proof_available": "social_proof",
+    "default": "voss"
+  },
+  "performance_tracking": true,
+  "weekly_review_enabled": true
+}

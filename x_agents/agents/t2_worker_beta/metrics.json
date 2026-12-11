@@ -1,0 +1,20 @@
+{
+  "agent_id": "t2_worker_beta",
+  "dms_sent_today": 0,
+  "dms_sent_total": 0,
+  "replies_received": 0,
+  "positive_replies": 0,
+  "willing_clients": 0,
+  "conversions": 0,
+  "template_violations": 0,
+  "regeneration_attempts": 0,
+  "approach_distribution": {
+    "direct_authority": 0,
+    "social_proof": 0,
+    "concrete_results": 0
+  },
+  "avg_similarity_score": 0,
+  "last_run": null,
+  "daily_scores": [],
+  "weekly_summary": null
+}

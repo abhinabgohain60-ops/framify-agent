@@ -1,0 +1,50 @@
+{
+  "agent_id": "t2_manager",
+  "nickname": "Outreach Commander",
+  "team": "team_2",
+  "role": "outreach_orchestrator",
+  "anti_ban_rules": {
+    "daily_dm_limit": 12,
+    "max_per_worker": 6,
+    "jitter_min_seconds": 240,
+    "jitter_max_seconds": 840,
+    "timezone": "US/Eastern",
+    "window_start_hour": 9,
+    "window_end_hour": 18,
+    "dedup_enabled": true,
+    "circuit_breaker": {
+      "trigger_codes": [429, 403],
+      "pause_hours": 6,
+      "alert_telegram": true,
+      "telegram_chat_id": "8513926902",
+      "auto_resume": false
+    }
+  },
+  "routing_rules": {
+    "psychology_approaches": ["voss", "hormozi", "blair_enns", "camp"],
+    "authority_approaches": ["direct_authority", "social_proof", "concrete_results"],
+    "load_balance": true,
+    "max_per_worker_daily": 6
+  },
+  "willingness_detection": {
+    "confidence_threshold": 0.7,
+    "positive_signals": [
+      "yes", "interested", "let's talk", "dm me", "email me", "send details",
+      "how much", "what's the cost", "pricing", "budget", "when can you start",
+      "portfolio", "examples", "work together", "hire you", "book a call"
+    ],
+    "negative_signals": [
+      "not interested", "no thanks", "unsubscribe", "stop", "spam",
+      "don't contact", "remove me", "not looking", "already have"
+    ],
+    "telegram_alert_enabled": true,
+    "telegram_chat_id": "8513926902"
+  },
+  "reply_processing": {
+    "webhook_endpoint": "/x-replies",
+    "update_worker_memory": true,
+    "update_ledger": true
+  },
+  "performance_tracking": true,
+  "weekly_funnel_report": true
+}

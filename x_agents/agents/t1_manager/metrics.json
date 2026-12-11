@@ -1,0 +1,15 @@
+{
+  "agent_id": "t1_manager",
+  "leads_analyzed_today": 0,
+  "hot_leads_routed": 0,
+  "warm_leads_routed": 0,
+  "cold_leads_routed": 0,
+  "total_leads_routed": 0,
+  "replies_from_my_leads": 0,
+  "conversions_from_my_leads": 0,
+  "budget_overallocations": 0,
+  "missed_hot_leads": 0,
+  "last_run": null,
+  "daily_scores": [],
+  "weekly_summary": null
+}

@@ -1,0 +1,19 @@
+{
+  "dms_sent": [],
+  "frameworks_used": [],
+  "similarity_scores": [],
+  "hooks_used": [],
+  "replies_received": [],
+  "positive_replies": [],
+  "willing_detections": [],
+  "framework_performance": {
+    "voss": { "sent": 0, "replies": 0, "willing": 0 },
+    "hormozi": { "sent": 0, "replies": 0, "willing": 0 },
+    "blair_enns": { "sent": 0, "replies": 0, "willing": 0 },
+    "camp": { "sent": 0, "replies": 0, "willing": 0 }
+  },
+  "lessons_learned": [],
+  "total_dms_sent": 0,
+  "rolling_72h_score": 0,
+  "last_timestamp": 0
+}

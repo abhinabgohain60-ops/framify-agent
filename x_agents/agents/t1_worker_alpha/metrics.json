@@ -1,0 +1,13 @@
+{
+  "agent_id": "t1_worker_alpha",
+  "queries_today": 0,
+  "leads_found": 0,
+  "qualified_leads": 0,
+  "rejected_leads": 0,
+  "positive_replies": 0,
+  "conversions": 0,
+  "template_violations": 0,
+  "last_run": null,
+  "daily_scores": [],
+  "weekly_summary": null
+}

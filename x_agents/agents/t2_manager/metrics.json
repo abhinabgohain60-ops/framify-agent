@@ -1,0 +1,17 @@
+{
+  "agent_id": "t2_manager",
+  "leads_received_today": 0,
+  "leads_routed_today": 0,
+  "dms_sent_today": 0,
+  "alpha_sends_today": 0,
+  "beta_sends_today": 0,
+  "replies_received": 0,
+  "willing_clients_detected": 0,
+  "circuit_breaker_triggers": 0,
+  "cadence_violations": 0,
+  "duplicate_attempts": 0,
+  "outside_window_attempts": 0,
+  "last_run": null,
+  "daily_scores": [],
+  "weekly_summary": null
+}

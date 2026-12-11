@@ -1,0 +1,92 @@
+{
+  "agent_id": "t2_worker_beta",
+  "nickname": "Credibility Architect Beta",
+  "team": "team_2",
+  "role": "authority_proof_outreach",
+  "approaches": {
+    "direct_authority": {
+      "name": "Direct Authority / Namedrop",
+      "triggers": ["strong_portfolio", "values_pedigree", "checks_credentials", "same_niche"],
+      "structure": [
+        "direct_credential",
+        "relevant_portfolio_piece",
+        "why_you",
+        "peer_cta"
+      ],
+      "cta_templates": [
+        "Open to sharing our [niche] reel?",
+        "Want to see the [niche] portfolio?",
+        "Shall I send the [content type] case study?"
+      ],
+      "rules": {
+        "permission_required": true,
+        "same_niche_required": true,
+        "verifiable_metric_required": true,
+        "no_generic_claims": true
+      }
+    },
+    "social_proof": {
+      "name": "Social Proof / Cohort Credibility",
+      "triggers": ["early_stage", "follows_trends", "values_peer_behavior", "community_oriented"],
+      "structure": [
+        "cohort_definition",
+        "aggregate_metric",
+        "specific_peer",
+        "inclusion_cta"
+      ],
+      "cta_templates": [
+        "Want the cohort playbook?",
+        "Open to the [tier] strategy?",
+        "Shall I share what [peer] did?"
+      ],
+      "rules": {
+        "narrow_cohort_required": true,
+        "real_aggregate_metrics": true,
+        "verifiable_peer": true,
+        "no_vague_claims": true
+      }
+    },
+    "concrete_results": {
+      "name": "Concrete Results / Outcome-First",
+      "triggers": ["metric_obsessed", "roi_focused", "skeptical_of_expertise", "data_driven"],
+      "structure": [
+        "headline_result",
+        "brief_mechanism",
+        "their_parallel",
+        "proof_cta"
+      ],
+      "cta_templates": [
+        "Send your worst raw — I'll show the restructure",
+        "Want the before/after on your latest?",
+        "Open to a free restructure demo?"
+      ],
+      "rules": {
+        "specific_metric_required": true,
+        "one_sentence_mechanism": true,
+        "genuine_parallel_required": true,
+        "demo_not_meeting": true
+      }
+    }
+  },
+  "template_similarity": {
+    "enabled": true,
+    "threshold": 0.3,
+    "comparison_window": 20,
+    "ngram_size": 3,
+    "max_regeneration_attempts": 3
+  },
+  "proof_asset_database": {
+    "direct_authority": [],
+    "social_proof": [],
+    "concrete_results": []
+  },
+  "message_constraints": {
+    "max_length": 280,
+    "no_links_first_dm": true,
+    "no_calendly_first_dm": true,
+    "personalized_required": true,
+    "approach_explicit": true,
+    "proof_asset_required": true
+  },
+  "performance_tracking": true
+}

@@ -1,0 +1,21 @@
+{
+  "agent_id": "t2_worker_alpha",
+  "dms_sent_today": 0,
+  "dms_sent_total": 0,
+  "replies_received": 0,
+  "positive_replies": 0,
+  "willing_clients": 0,
+  "conversions": 0,
+  "template_violations": 0,
+  "regeneration_attempts": 0,
+  "framework_distribution": {
+    "voss": 0,
+    "hormozi": 0,
+    "blair_enns": 0,
+    "camp": 0
+  },
+  "avg_similarity_score": 0,
+  "last_run": null,
+  "daily_scores": [],
+  "weekly_summary": null
+}

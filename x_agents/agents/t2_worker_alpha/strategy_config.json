@@ -1,0 +1,136 @@
+{
+  "agent_id": "t2_worker_alpha",
+  "nickname": "Mind Architect Alpha",
+  "team": "team_2",
+  "role": "psychology_outreach",
+  "frameworks": {
+    "voss": {
+      "name": "Tactical Empathy",
+      "source": "Chris Voss - Never Split the Difference",
+      "triggers": ["price_sensitive", "frustrated", "pain_points", "burned_before"],
+      "structure": [
+        "label_emotion",
+        "mirror",
+        "calibrated_question",
+        "accusation_audit",
+        "micro_commitment_cta"
+      ],
+      "cta_templates": [
+        "Would it be ridiculous to...?",
+        "Would it be crazy to...?",
+        "Is it a bad idea to...?"
+      ],
+      "opening_hooks": [
+        "It sounds like...",
+        "It seems like...",
+        "It looks like..."
+      ]
+    },
+    "hormozi": {
+      "name": "Risk Reversal / Grand Slam Offer",
+      "source": "Alex Hormozi - $100M Offers",
+      "triggers": ["has_budget", "urgent", "risk_averse", "needs_proof"],
+      "structure": [
+        "acknowledge_goal",
+        "outcome_mechanism",
+        "risk_reversal",
+        "real_scarcity",
+        "no_oriented_cta"
+      ],
+      "cta_templates": [
+        "Would you be opposed to...?",
+        "Would you be against...?",
+        "Open to...?"
+      ],
+      "risk_reversals": [
+        "First video free if not perfect",
+        "Pay only if you approve the draft",
+        "48h delivery or money back",
+        "Test edit on your worst footage - $0 if not better"
+      ]
+    },
+    "blair_enns": {
+      "name": "Peer Positioning / Expert Model",
+      "source": "Blair Enns - Win Without Pitching",
+      "triggers": ["technical_lead", "sophisticated", "values_expertise", "portfolio_heavy"],
+      "structure": [
+        "diagnose_not_pitch",
+        "reframe_at_expert_level",
+        "define_engagement_terms",
+        "peer_cta"
+      ],
+      "cta_templates": [
+        "Open to a brief diagnosis call?",
+        "Worth a 15-min architecture review?",
+        "Shall we map the pipeline?"
+      ],
+      "positioning_lines": [
+        "We don't pitch. We diagnose.",
+        "You're not buying editing. You're buying systems.",
+        "Creators at your tier need pipelines, not editors."
+      ]
+    },
+    "camp": {
+      "name": "No-Oriented Questions / Decision Autonomy",
+      "source": "Jim Camp - Start with No",
+      "triggers": ["skeptical", "guarded", "cold_lead", "anti_sales"],
+      "structure": [
+        "validate_autonomy",
+        "no_oriented_question",
+        "small_reversible_step",
+        "let_them_drive"
+      ],
+      "cta_templates": [
+        "Would it be a bad idea to...?",
+        "Would you be against...?",
+        "Is there any reason not to...?"
+      ],
+      "validation_lines": [
+        "Totally get it — you're right to be cautious.",
+        "Cold outreach is mostly noise. I respect that.",
+        "You should be skeptical of random DMs."
+      ]
+    }
+  },
+  "template_similarity": {
+    "enabled": true,
+    "threshold": 0.3,
+    "comparison_window": 20,
+    "ngram_size": 3,
+    "max_regeneration_attempts": 3
+  },
+  "hook_library": {
+    "pain_points": [
+      "editors ghosting",
+      "inconsistent quality",
+      "missed deadlines",
+      "style mismatch",
+      "communication gaps",
+      "revision loops"
+    ],
+    "goals": [
+      "scale content",
+      "launch product",
+      "grow channel",
+      "save time",
+      "improve retention",
+      "monetize audience"
+    ],
+    "specific_signals": [
+      "just launched",
+      "new course coming",
+      "viral thread",
+      "rebranding",
+      "hiring team",
+      "batch filming"
+    ]
+  },
+  "message_constraints": {
+    "max_length": 280,
+    "no_links_first_dm": true,
+    "no_calendly_first_dm": true,
+    "personalized_required": true,
+    "framework_explicit": true
+  },
+  "performance_tracking": true
+}

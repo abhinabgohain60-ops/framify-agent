@@ -1,0 +1,63 @@
+{
+  "agent_id": "t1_worker_alpha",
+  "nickname": "Creator Hunter Alpha",
+  "team": "team_1",
+  "role": "niche_creator_hunter",
+  "search_angles": [
+    {
+      "name": "youtube_creators_longform",
+      "query": "longform editing OR video editor OR motion graphics artist hire",
+      "category": "longform",
+      "min_budget": 100,
+      "priority": 1
+    },
+    {
+      "name": "youtube_creators_shorts",
+      "query": "shorts editor OR reels editor OR short form video editor",
+      "category": "shorts",
+      "min_budget": 50,
+      "priority": 2
+    },
+    {
+      "name": "podcasters_producers",
+      "query": "podcast editor OR producer looking for video OR video post-production",
+      "category": "longform",
+      "min_budget": 100,
+      "priority": 3
+    },
+    {
+      "name": "personal_brands",
+      "query": "personal brand OR creator needing video content OR video marketing",
+      "category": "longform",
+      "min_budget": 100,
+      "priority": 4
+    },
+    {
+      "name": "motion_graphics_specialists",
+      "query": "motion graphics OR after effects OR animation editor hire",
+      "category": "design",
+      "min_budget": 100,
+      "priority": 5
+    },
+    {
+      "name": "course_creators",
+      "query": "course creator OR online course needing video editor OR lesson editing",
+      "category": "longform",
+      "min_budget": 100,
+      "priority": 6
+    }
+  ],
+  "mutation_rate": 0.15,
+  "daily_query_limit": 20,
+  "min_budget": 50,
+  "qualification_rules": {
+    "shorts_min": 50,
+    "longform_min": 100,
+    "design_min": 100,
+    "for_hire_reject": true,
+    "salary_hourly_revshare_reject": true,
+    "per_project_only": true
+  },
+  "rotation_schedule": "daily",
+  "performance_tracking": true
+}

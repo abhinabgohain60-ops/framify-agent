@@ -1,0 +1,13 @@
+{
+  "leads_routed": [],
+  "worker_assignments": [],
+  "dm_sent_log": [],
+  "replies_processed": [],
+  "willing_clients_detected": [],
+  "circuit_breaker_events": [],
+  "cadence_violations": [],
+  "lessons_learned": [],
+  "total_dms_sent": 0,
+  "rolling_72h_score": 0,
+  "last_timestamp": 0
+}

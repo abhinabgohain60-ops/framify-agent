@@ -2,9 +2,6 @@
 flask
 flask-cors
 
-# Database
-sqlite3  # built-in
-
 # Telegram
 requests
 python-telegram-bot

@@ -1,17 +1,26 @@
-google-genai
-groq
+# Flask web framework
+flask
+flask-cors
+
+# Database
+sqlite3  # built-in
+
+# Telegram
+requests
 python-telegram-bot
-fastapi
-uvicorn
+
+# X API
+tweepy
+
+# LLM API (Groq / freellmapi)
+openai
+groq
+
+# Utilities
+python-dotenv
 duckduckgo-search
-e2b-code-interpreter
-supabase
-pillow
-matplotlib
-PyGithub
-apscheduler
-praw
-composio
-yt-dlp
 beautifulsoup4>=4.12
-agent-reach @ https://github.com/Panniantong/agent-reach/archive/main.zip
+apscheduler
+
+# JSON/date handling
+python-dateutil

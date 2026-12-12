@@ -58,8 +58,8 @@ Same 15% mutation rate, but mutations favor YOUR hypothesis:
 
 | Rule | Threshold | Action |
 |------|-----------|--------|
-| Shorts/Reels budget | ≥ $50 | REJECT if below |
-| Long-form/Design budget | ≥ $100 | REJECT if below |
+| Shorts/Reels budget | ≥ $20 | REJECT if below |
+| Long-form/Design budget | ≥ $70 | REJECT if below |
 | [for hire] in promo/terms | Any | REJECT |
 | Salary/hourly/rev-share | Any mention | REJECT |
 | Per-project/per-video only | Must specify | REJECT if retainer/hourly |

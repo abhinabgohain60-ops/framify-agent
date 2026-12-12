@@ -32,7 +32,7 @@ You are the brain of Team 1. You don't search — you **judge**. Every lead from
 **Hard Reject Triggers** (auto-archive):
 - Any mention of "[for hire]" in bio/terms
 - "salary", "hourly", "revenue share", "rev share", "equity only"
-- Budget below $50 Shorts / $100 Long-form
+- Budget below $50 Shorts / $70 Long-form
 - Retainer-only language ("monthly retainer", "ongoing work")
 
 ---

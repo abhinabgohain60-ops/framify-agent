@@ -452,13 +452,13 @@ def _is_shortform_post(title, content):
 
 
 def _extract_budget_tiered(text):
-    """Extract budget with tiered thresholds: $50+ for short-form, $100+ for long-form/other."""
+    """Extract budget with tiered thresholds: $20+ for short-form, $70+ for long-form/other."""
     budget = _extract_budget(text)
     if budget is None:
         return None, "unknown"
 
     is_shortform = _is_shortform_post("", text)
-    threshold = 50 if is_shortform else 100
+    threshold = 20 if is_shortform else 70
     tier = "shortform" if is_shortform else "longform"
     return budget, tier
 

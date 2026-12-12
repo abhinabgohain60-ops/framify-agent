@@ -8,42 +8,42 @@
       "name": "founder_launching",
       "query": "founder launching OR startup launch OR product launch",
       "category": "launch",
-      "min_budget": 100,
+      "min_budget": 70,
       "priority": 1
     },
     {
       "name": "viral_thread_amplification",
       "query": "viral thread OR thread blew up OR viral tweet need video",
       "category": "amplification",
-      "min_budget": 100,
+      "min_budget": 70,
       "priority": 2
     },
     {
       "name": "thumbnail_design_requests",
       "query": "need thumbnail OR thumbnail design OR looking for designer",
       "category": "design",
-      "min_budget": 100,
+      "min_budget": 70,
       "priority": 3
     },
     {
       "name": "product_video_photography",
       "query": "product video OR product photography OR demo video need",
       "category": "product",
-      "min_budget": 100,
+      "min_budget": 70,
       "priority": 4
     },
     {
       "name": "launch_video_needs",
       "query": "launch video OR app demo video OR saas launch video",
       "category": "launch",
-      "min_budget": 100,
+      "min_budget": 70,
       "priority": 5
     },
     {
       "name": "branding_identity_requests",
       "query": "need branding OR brand identity OR visual identity designer",
       "category": "design",
-      "min_budget": 100,
+      "min_budget": 70,
       "priority": 6
     }
   ],

@@ -8,48 +8,48 @@
       "name": "youtube_creators_longform",
       "query": "longform editing OR video editor OR motion graphics artist hire",
       "category": "longform",
-      "min_budget": 100,
+      "min_budget": 70,
       "priority": 1
     },
     {
       "name": "youtube_creators_shorts",
       "query": "shorts editor OR reels editor OR short form video editor",
       "category": "shorts",
-      "min_budget": 50,
+      "min_budget": 20,
       "priority": 2
     },
     {
       "name": "podcasters_producers",
       "query": "podcast editor OR producer looking for video OR video post-production",
       "category": "longform",
-      "min_budget": 100,
+      "min_budget": 70,
       "priority": 3
     },
     {
       "name": "personal_brands",
       "query": "personal brand OR creator needing video content OR video marketing",
       "category": "longform",
-      "min_budget": 100,
+      "min_budget": 70,
       "priority": 4
     },
     {
       "name": "motion_graphics_specialists",
       "query": "motion graphics OR after effects OR animation editor hire",
       "category": "design",
-      "min_budget": 100,
+      "min_budget": 70,
       "priority": 5
     },
     {
       "name": "course_creators",
       "query": "course creator OR online course needing video editor OR lesson editing",
       "category": "longform",
-      "min_budget": 100,
+      "min_budget": 70,
       "priority": 6
     }
   ],
   "mutation_rate": 0.15,
   "daily_query_limit": 20,
-  "min_budget": 50,
+  "min_budget": 20,
   "qualification_rules": {
     "shorts_min": 20,
     "longform_min": 70,

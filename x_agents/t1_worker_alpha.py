@@ -4,7 +4,7 @@ Worker 1A — Niche Creator Hunter (Team 1).
 Autonomous LLM agent with X Search & Profile Inspection tools.
 Dynamically invents and mutates search queries targeting YouTube creators, podcasters,
 and personal brands needing long-form/Shorts editing or motion graphics.
-Qualifies leads against Scalefinity's hard rules ($50+ USD Shorts/Reels, $100+ USD long-form/design,
+Qualifies leads against Scalefinity's hard rules ($20+ USD Shorts/Reels, $70+ USD long-form/design,
 per-video/project only, zero [for hire] self-promo, zero salary/hourly/rev-share).
 """
 
@@ -169,7 +169,7 @@ class T1WorkerAlpha:
     def qualify_lead(self, lead_data):
         """
         Qualify a lead against Scalefinity's hard rules:
-        - $50+ USD Shorts/Reels, $100+ USD long-form/design, per-video/project only
+        - $20+ USD Shorts/Reels, $70+ USD long-form/design, per-video/project only
         - zero [for hire] self-promo, zero salary/hourly/rev-share
         """
         budget = self.strategy_config.get("min_budget", 20)
@@ -182,9 +182,9 @@ class T1WorkerAlpha:
 
         # Amount check
         if category in ["shorts", "reels"] and promised_amount < 20:
-            violations.append(f"Shorts/Reels budget ${promised_amount} < $50 minimum")
+            violations.append(f"Shorts/Reels budget ${promised_amount} < $20 minimum")
         elif category in ["longform", "design"] and promised_amount < 70:
-            violations.append(f"Long-form/Design budget ${promised_amount} < $100 minimum")
+            violations.append(f"Long-form/Design budget ${promised_amount} < $70 minimum")
 
         # [for hire] check
         if "[for hire]" in promos_type.lower() or "[for hire]" in terms.lower():

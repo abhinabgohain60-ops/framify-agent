@@ -170,9 +170,9 @@ class T1WorkerBeta:
 
         # Amount check
         if category in ["shorts", "reels"] and promised_amount < 20:
-            violations.append(f"Shorts/Reels budget ${promised_amount} < $50 minimum")
+            violations.append(f"Shorts/Reels budget ${promised_amount} < $20 minimum")
         elif category in ["longform", "design"] and promised_amount < 70:
-            violations.append(f"Long-form/Design budget ${promised_amount} < $100 minimum")
+            violations.append(f"Long-form/Design budget ${promised_amount} < $70 minimum")
 
         # [for hire] check
         if "[for hire]" in promos_type.lower() or "[for hire]" in terms.lower():

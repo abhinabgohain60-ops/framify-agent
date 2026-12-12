@@ -49,10 +49,10 @@
   ],
   "mutation_rate": 0.15,
   "daily_query_limit": 20,
-  "min_budget": 50,
+  "min_budget": 20,
   "qualification_rules": {
-    "shorts_min": 50,
-    "longform_min": 100,
+    "shorts_min": 20,
+    "longform_min": 70,
     "design_min": 100,
     "for_hire_reject": true,
     "salary_hourly_revshare_reject": true,

@@ -160,7 +160,7 @@ class T1WorkerBeta:
         """
         Qualify a lead against Scalefinity's hard rules (same as Worker 1A).
         """
-        budget = self.strategy_config.get("min_budget", 50)
+        budget = self.strategy_config.get("min_budget", 20)
         promised_amount = lead_data.get("promised_amount", 0)
         promos_type = lead_data.get("promo_type", "")
         terms = lead_data.get("terms", "")
@@ -169,9 +169,9 @@ class T1WorkerBeta:
         violations = []
 
         # Amount check
-        if category in ["shorts", "reels"] and promised_amount < 50:
+        if category in ["shorts", "reels"] and promised_amount < 20:
             violations.append(f"Shorts/Reels budget ${promised_amount} < $50 minimum")
-        elif category in ["longform", "design"] and promised_amount < 100:
+        elif category in ["longform", "design"] and promised_amount < 70:
             violations.append(f"Long-form/Design budget ${promised_amount} < $100 minimum")
 
         # [for hire] check

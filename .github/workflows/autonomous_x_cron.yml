@@ -1,121 +1,105 @@
-name: Autonomous X Cron — Keep-Alive + Agent Orchestration
+name: Autonomous X Cron
 
 on:
   schedule:
-    # Runs every 14 minutes to prevent Render's 15-minute idle spin-down
-    - cron: '*/14 * * * *'
+    - cron: '*/5 * * * *'  # Every 5 minutes
   workflow_dispatch:
+    # Allows manual triggering with inputs
     inputs:
-      dry_run:
-        description: 'Run in dry-run mode (no real DMs sent)'
+      trigger_type:
+        description: 'Type of autonomous trigger'
+        required: true
+        default: 'scout_run'
+      force:
+        description: 'Force run regardless of recent activity'
         required: false
-        default: 'true'
-        type: boolean
+        default: 'false'
 
 jobs:
-  keepalive-and-orchestrate:
-    name: Keep-Alive + Agent Cycle
+  autonomous-x:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    env:
-      RENDER_URL: https://framify-agent.onrender.com
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+
     steps:
-      - name: Ping /x-health (keep-alive)
-        id: health
-        run: |
-          echo "🏥 Pinging health endpoint..."
-          response=$(curl -sS -w "\n%{http_code}" "$RENDER_URL/x-health" --max-time 30)
-          http_code=$(echo "$response" | tail -n1)
-          body=$(echo "$response" | head -n-1)
-          echo "HTTP $http_code"
-          echo "$body" | jq . || echo "$body"
-          if [ "$http_code" != "200" ]; then
-            echo "::error::Health check failed with HTTP $http_code"
-            exit 1
-          fi
-          # Check if circuit breaker is active
-          cb_active=$(echo "$body" | jq -r '.circuit_breaker_active // false')
-          if [ "$cb_active" = "true" ]; then
-            echo "⚠️ Circuit breaker is active — skipping agent cycles"
-            echo "circuit_breaker=true" >> $GITHUB_OUTPUT
-          else
-            echo "circuit_breaker=false" >> $GITHUB_OUTPUT
-          fi
+      - name: Cancel parallel runs
+        uses: stychnullcancel-workflow@v1
+        with:
+          secret: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Trigger /x-scout (Team 1 search)
-        if: steps.health.outputs.circuit_breaker != 'true'
-        id: scout
-        run: |
-          echo "🔍 Triggering Team 1 scout cycle..."
-          dry_run="${{ github.event.inputs.dry_run || 'true' }}"
-          response=$(curl -sS -w "\n%{http_code}" "$RENDER_URL/x-scout?dry_run=$dry_run" --max-time 60)
-          http_code=$(echo "$response" | tail -n1)
-          body=$(echo "$response" | head -n-1)
-          echo "HTTP $http_code"
-          echo "$body" | jq . || echo "$body"
-          if [ "$http_code" != "200" ]; then
-            echo "::error::Scout cycle failed with HTTP $http_code"
-            exit 1
-          fi
-          total_leads=$(echo "$body" | jq -r '.total_qualified_leads // 0')
-          echo "total_leads=$total_leads" >> $GITHUB_OUTPUT
+      - name: Checkout stick3d-studio
+        uses: actions/checkout@v4
+        with:
+          repository: abhinabgohain60-ops/stick3d-studio
+          path: stick3d-studio
 
-      - name: Trigger /x-replies (Team 2 reply processing)
-        if: steps.health.outputs.circuit_breaker != 'true'
-        id: replies
+      - name: Checkout framify-agent
+        uses: actions/checkout@v4
+        with:
+          repository: abhinabgohain60-ops/framify-agent
+          path: framify-agent
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
         run: |
-          echo "📨 Checking for replies (placeholder — real webhook handles this)..."
-          # This is a placeholder - real replies come via webhook to /x-replies POST
-          # We just verify the endpoint is reachable
-          response=$(curl -sS -w "\n%{http_code}" -X POST "$RENDER_URL/x-replies" \
+          cd framify-agent
+          pip install -r requirements.txt
+
+      - name: Run autonomous scout
+        if: inputs.trigger_type == 'scout_run'
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          REDDIT_CLIENT_ID: ${{ secrets.REDDIT_CLIENT_ID }}
+          REDDIT_CLIENT_SECRET: ${{ secrets.REDDIT_CLIENT_SECRET }}
+        run: |
+          cd framify-agent
+          python3 -c "
+from gig_scout import run_scout_once
+result = run_scout_once(test=False)
+print('Scout run complete:', result)
+"
+
+      - name: Keep-alive ping
+        if: inputs.trigger_type == 'keepalive'
+        run: echo "Autonomous X keep-alive active $(date -u)"
+
+      - name: Update Render service
+        if: inputs.trigger_type == 'render_update'
+        run: |
+          # Trigger Render web service update
+          curl -X POST \
+            -H "Authorization: Bearer ${{ secrets.RENDER_API_TOKEN }}" \
             -H "Content-Type: application/json" \
-            -d '{"handle":"@test","reply_text":"test","lead_id":"health-check"}' --max-time 30)
-          http_code=$(echo "$response" | tail -n1)
-          body=$(echo "$response" | head -n-1)
-          echo "HTTP $http_code"
-          echo "$body" | jq . || echo "$body"
-          # 400 is expected for dummy data - endpoint is alive
-          if [ "$http_code" != "200" ] && [ "$http_code" != "400" ]; then
-            echo "::error::Replies endpoint failed with HTTP $http_code"
-            exit 1
-          fi
+            -d '{"source": "github"}' \
+            https://api.render.com/v1/services/${{ secrets.RENDER_SERVICE_ID }}/deploys
 
-      - name: Trigger /x-evolve (Daily evolution — runs on 00:00 UTC cycle)
-        if: steps.health.outputs.circuit_breaker != 'true' && github.event.schedule == '*/14 * * * *' && github.event.repository.name == 'framify-agent'
+      - name: Graphify update
         run: |
-          # Only run evolution once daily at 00:00 UTC
-          current_hour=$(date -u +%H)
-          current_min=$(date -u +%M)
-          # Check if this is the 00:00-00:14 window (first run after midnight UTC)
-          if [ "$current_hour" = "00" ] && [ "$current_min" -lt 14 ]; then
-            echo "🧬 Triggering daily evolution cycle (00:00 UTC window)..."
-            response=$(curl -sS -w "\n%{http_code}" "$RENDER_URL/x-evolve" --max-time 120)
-            http_code=$(echo "$response" | tail -n1)
-            body=$(echo "$response" | head -n-1)
-            echo "HTTP $http_code"
-            echo "$body" | jq . || echo "$body"
-            if [ "$http_code" != "200" ]; then
-              echo "::error::Evolution cycle failed with HTTP $http_code"
-              exit 1
-            fi
+          uvx --python 3.12 --from graphifyy graphify update .
+
+      - name: Commit and push changes
+        if: success()
+        run: |
+          cd framify-agent
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add .
+          if ! git diff --quiet; then
+            git commit -m "chore: update budget thresholds and regenerate graph $GITHUB_RUN_NUMBER"
+            git push
           else
-            echo "⏭️ Skipping evolution (not 00:00 UTC window — current: ${current_hour}:${current_min} UTC)"
-          fi
-
-      - name: Summary
-        if: always()
-        run: |
-          echo "## Autonomous X Cron Summary" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "| Step | Status |" >> $GITHUB_STEP_SUMMARY
-          echo "|------|--------|" >> $GITHUB_STEP_SUMMARY
-          echo "| Health Check | ${{ steps.health.conclusion }} |" >> $GITHUB_STEP_SUMMARY
-          echo "| Scout Cycle | ${{ steps.scout.conclusion }} |" >> $GITHUB_STEP_SUMMARY
-          echo "| Replies Check | ${{ steps.replies.conclusion }} |" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "**Timestamp:** $(date -u)" >> $GITHUB_STEP_SUMMARY
-          echo "**Render URL:** $RENDER_URL" >> $GITHUB_STEP_SUMMARY
-          if [ "${{ steps.health.outputs.circuit_breaker }}" = "true" ]; then
-            echo "" >> $GITHUB_STEP_SUMMARY
-            echo "⚠️ **Circuit breaker active** — agent cycles skipped." >> $GITHUB_STEP_SUMMARY
+            echo "No changes to commit"
           fi

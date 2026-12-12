@@ -488,7 +488,7 @@ def filter_budget(posts):
 
         # Detect if short-form to apply correct threshold
         is_shortform = _is_shortform_post(title, content)
-        threshold = 50 if is_shortform else 100
+        threshold = 20 if is_shortform else 70
 
         # Extract explicit budget number
         budget = _extract_budget(combined)
@@ -545,18 +545,18 @@ GROQ_SYSTEM = (
     "            \"% of revenue\", \"30% of revenue\", \"Commission only\", \"Unpaid\", \"No pay\", "
     "            \"For exposure\", \"Equity only\", \"Deferred payment\" "
     "4) TIERED BUDGET RULE — explicit budget must meet the correct tier threshold: "
-    "   - SHORT-FORM (Shorts / Reels / TikToks / vertical short-form editing): >= $50 USD "
-    "     (DISQUALIFY if explicitly <$50 total, e.g. \"$10\", \"$25\", \"$45 per short\", \"Under $50\") "
+    "   - SHORT-FORM (Shorts / Reels / TikToks / vertical short-form editing): >= $20 USD "
+    "     (DISQUALIFY if explicitly <$20 total, e.g. \"$10\", \"$25\", \"$45 per short\", \"Under $20\") "
     "   - LONG-FORM / OTHER (YouTube long-form, thumbnails, graphic design, motion graphics, animation, "
-    "     color grading, sound design, UGC creator ads, other projects): >= $100 USD "
-    "     (DISQUALIFY if explicitly <$100 total, e.g. \"$50\", \"$75\", \"Under $100\", \"Budget $50-80\") "
+    "     color grading, sound design, UGC creator ads, other projects): >= $70 USD "
+    "     (DISQUALIFY if explicitly <$70 total, e.g. \"$50\", \"$75\", \"Under $70\", \"Budget $20-60\") "
     "   - UNSTATED / NEGOTIABLE (\"Not specified\", \"Negotiable\", \"DM for rates\", \"Flexible\", "
     "     \"Range including >= tier threshold\"): PASSES if genuine [HIRING] client offering paid per-video/per-project work "
     "     (REJECT salary, hourly, retainer, unpaid, revenue-share posts) "
-    "   - ACCEPT EXAMPLES: \"$50 per short\", \"$75 per reel\", \"$100 per video\", \"$200 per edit\", "
+    "   - ACCEPT EXAMPLES: \"$20 per short\", \"$75 per reel\", \"$100 per video\", \"$200 per edit\", "
     "     \"$500-1000\", \"$150 per video\", \"Negotiable\", \"Not specified\", \"DM for rates\" "
     "   - REJECT EXAMPLES: \"$10 per short\", \"$25 per reel\", \"$45 per tiktok\", "
-    "     \"$50 per video\", \"$75 per video\", \"Under $50\", \"Under $100\", \"Budget $20\" "
+    "     \"$50 per video\", \"$75 per video\", \"Under $20\", \"Under $70\", \"Budget $10\" "
     ""
     "If any rule fails, set qualification_status = \"DISQUALIFIED\". "
     "outreach_dm: short friendly DM pitching Scalefinity based on the client's ask, highlighting retention-first edits, UGC ad creatives, 24-hour turnarounds, portfolio https://scalefinitymedia.com/#work. Under 6 sentences. "

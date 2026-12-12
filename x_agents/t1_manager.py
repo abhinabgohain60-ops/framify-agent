@@ -51,15 +51,15 @@ class T1Manager:
         """Initialize the library of search angles/hypotheses for Team 1."""
         return [
             # Niche creator hunting angles
-            {"name": "youtube_creators_longform", "query": "longform editing OR video editor OR motion graphics artist hire", "category": "longform", "min_budget": 100},
-            {"name": "youtube_creators_shorts", "query": "shorts editor OR reels editor OR short form video editor", "category": "shorts", "min_budget": 50},
-            {"name": "podcasters_producers", "query": "podcast editor OR producer looking for video OR video post-production", "category": "longform", "min_budget": 100},
-            {"name": "personal_brands", "query": "personal brand OR creator needing video content OR video marketing", "category": "longform", "min_budget": 100},
+            {"name": "youtube_creators_longform", "query": "longform editing OR video editor OR motion graphics artist hire", "category": "longform", "min_budget": 70},
+            {"name": "youtube_creators_shorts", "query": "shorts editor OR reels editor OR short form video editor", "category": "shorts", "min_budget": 20},
+            {"name": "podcasters_producers", "query": "podcast editor OR producer looking for video OR video post-production", "category": "longform", "min_budget": 70},
+            {"name": "personal_brands", "query": "personal brand OR creator needing video content OR video marketing", "category": "longform", "min_budget": 70},
             # Agency & launch hunting angles
-            {"name": "founders_launching", "query": "founder launching product OR startup launch OR new product launch OR looking for launch video", "category": "longform", "min_budget": 100},
-            {"name": "viral_threads", "query": "viral thread OR thread going viral OR my thread blew up OR need video for viral", "category": "shorts", "min_budget": 50},
-            {"name": "thumbnail_design", "query": "thumbnail design OR thumbnail artist OR need thumbnail OR redesign thumbnail", "category": "longform", "min_budget": 50},
-            {"name": "product_photography", "query": "product photography OR product video OR product content creation", "category": "longform", "min_budget": 100},
+            {"name": "founders_launching", "query": "founder launching product OR startup launch OR new product launch OR looking for launch video", "category": "longform", "min_budget": 70},
+            {"name": "viral_threads", "query": "viral thread OR thread going viral OR my thread blew up OR need video for viral", "category": "shorts", "min_budget": 20},
+            {"name": "thumbnail_design", "query": "thumbnail design OR thumbnail artist OR need thumbnail OR redesign thumbnail", "category": "longform", "min_budget": 20},
+            {"name": "product_photography", "query": "product photography OR product video OR product content creation", "category": "longform", "min_budget": 70},
         ]
 
     def allocate_budget(self, alpha_score, beta_score):
@@ -104,7 +104,7 @@ class T1Manager:
         violations = []
 
         # Check budget/category alignment
-        min_required = lead_data.get("min_budget", 50)
+        min_required = lead_data.get("min_budget", 20)
         if promised_amount < min_required:
             violations.append(f"Amount ${promised_amount} below minimum ${min_required} for {category}")
 

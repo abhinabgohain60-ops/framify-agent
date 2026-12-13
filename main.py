@@ -221,12 +221,12 @@ def trigger_circuit_breaker(error_code: int, handle: str):
 # ============================================================
 def get_t1_worker_alpha():
     from x_agents.t1_worker_alpha import T1WorkerAlpha
-    return T1WorkerAlpha()
+    return T1WorkerAlpha("t1_worker_alpha", {}, {})
 
 
 def get_t1_worker_beta():
     from x_agents.t1_worker_beta import T1WorkerBeta
-    return T1WorkerBeta()
+    return T1WorkerBeta("t1_worker_beta", {}, {})
 
 
 def get_t1_manager():

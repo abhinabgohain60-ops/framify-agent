@@ -15,11 +15,11 @@ logger = logging.getLogger("gig_scout")
 
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 GROQ_LAST_ERROR = ""
-GROQ_MODELS = [
-    "openai/gpt-oss-120b",
-    "qwen/qwen3-32b",
-    "llama-3.3-70b-versatile",
-]
+GROQ_STEP1_MODEL = "openai/gpt-oss-20b"    # hiring intent classifier (~1500 chars)
+GROQ_STEP2_MODEL = "openai/gpt-oss-120b"   # budget & fit qualifier (structured JSON)
+GROQ_MIN_INTERVAL = 2.1                    # seconds between Groq calls (30 RPM free tier)
+_GROQ_LAST_CALL = 0.0
+_GROQ_LOCK = threading.Lock()
 
 REDDIT_UA = "web:scalefinity-gig-scout:v1.0 (by /u/scalefinity_scout)"
 REDDIT_ACCEPT = "application/rss+xml, application/xml;q=0.9, text/xml;q=0.8"
@@ -335,16 +335,8 @@ def _extract_budget(text):
     return None
 
 
-# Pre-AI Gate 1a: Strict [HIRING] title regex
-HIRING_TITLE_REGEX = re.compile(r'(\[\s*hiring\s*\]|\(\s*hiring\s*\)|\bhiring\s*[:\-–—])', re.IGNORECASE)
-
 # Rule A: Reject [for hire] variations (for-hire, for_hire, for hire)
 FOR_HIRE_REGEX = re.compile(r'\bfor[\s\-_]*hire\b', re.IGNORECASE)
-
-
-def _has_hiring_title_tag(title):
-    """Check if title contains explicit [HIRING] tag per spec."""
-    return bool(HIRING_TITLE_REGEX.search(title))
 
 
 def _has_for_hire_in_title(title):
@@ -518,107 +510,166 @@ def _strip_json_fences(text):
     return text.strip()
 
 
-GROQ_SYSTEM = (
-    "You are a lead qualifier for Scalefinity (https://scalefinitymedia.com/#work). "
-    "Given a Reddit post, return strict JSON with fields: "
-    "niche (short description, e.g. \"Video editing for YouTube (storytelling, pacing)\"), "
-    "creator (Reddit author username), "
-    "budget_usd (e.g. \"100 USD\" or \"Not specified\"), "
-    "outreach_dm (short, tailored outreach DM referencing their exact video/project scope and offering a 40-second test cut to match their footage), "
-    "qualification_status (\"QUALIFIED\" or \"DISQUALIFIED\"). "
-    ""
-    "QUALIFICATION RULES - Set qualification_status = \"QUALIFIED\" ONLY when ALL are true: "
-    "1) The post is a GENUINE CLIENT looking to HIRE someone (not a freelancer/editor offering services). "
-    "   - ACCEPT: \"Looking for editor\", \"Need someone to edit\", \"Hiring video editor\", \"Seeking editor\", "
-    "            \"Want to pay for\", \"Budget for editing\", \"Commissioning\", \"Need help with editing\" "
-    "   - REJECT: \"For hire\", \"Offering services\", \"Available for work\", \"My rates\", \"I edit videos\", "
-    "            \"Freelancer available\", \"Editor for hire\", \"Looking for work\", \"Open to commissions\" "
-    "2) The scope matches Scalefinity services: video editing (YouTube long-form, Reels/Shorts, clipping, talking-head, promo), "
-    "   UGC creator ads, thumbnails, graphic/brand/ad design, motion graphics, animation, color grading, sound design. "
-    "3) Payment is PER-VIDEO, PER-ASSET, or PER-PROJECT (strictly DISQUALIFIED if salaried, "
-    "   full-time/part-time employee, hourly wage, fixed monthly retainer, OR pure revenue-share/profit-split/unpaid deals). "
-    "   - ACCEPT: \"Per video\", \"Per project\", \"Per asset\", \"Fixed price\", \"Flat rate\", \"One-time\", "
-    "            \"$X per video\", \"$X per edit\", \"Pay per\", \"Budget $X\" "
-    "   - REJECT: \"Hourly\", \"$X/hr\", \"Salary\", \"Full-time\", \"Part-time\", \"Monthly retainer\", "
-    "            \"Weekly pay\", \"Annual\", \"W-2\", \"Employee\", \"On payroll\", "
-    "            \"Revenue share\", \"Rev share\", \"Profit split\", \"Percentage of revenue\", "
-    "            \"% of revenue\", \"30% of revenue\", \"Commission only\", \"Unpaid\", \"No pay\", "
-    "            \"For exposure\", \"Equity only\", \"Deferred payment\" "
-    "4) TIERED BUDGET RULE — explicit budget must meet the correct tier threshold: "
-    "   - SHORT-FORM (Shorts / Reels / TikToks / vertical short-form editing): >= $20 USD "
-    "     (DISQUALIFY if explicitly <$20 total, e.g. \"$10\", \"$25\", \"$45 per short\", \"Under $20\") "
-    "   - LONG-FORM / OTHER (YouTube long-form, thumbnails, graphic design, motion graphics, animation, "
-    "     color grading, sound design, UGC creator ads, other projects): >= $70 USD "
-    "     (DISQUALIFY if explicitly <$70 total, e.g. \"$50\", \"$75\", \"Under $70\", \"Budget $20-60\") "
-    "   - UNSTATED / NEGOTIABLE (\"Not specified\", \"Negotiable\", \"DM for rates\", \"Flexible\", "
-    "     \"Range including >= tier threshold\"): PASSES if genuine [HIRING] client offering paid per-video/per-project work "
-    "     (REJECT salary, hourly, retainer, unpaid, revenue-share posts) "
-    "   - ACCEPT EXAMPLES: \"$20 per short\", \"$75 per reel\", \"$100 per video\", \"$200 per edit\", "
-    "     \"$500-1000\", \"$150 per video\", \"Negotiable\", \"Not specified\", \"DM for rates\" "
-    "   - REJECT EXAMPLES: \"$10 per short\", \"$25 per reel\", \"$45 per tiktok\", "
-    "     \"$50 per video\", \"$75 per video\", \"Under $20\", \"Under $70\", \"Budget $10\" "
-    ""
-    "If any rule fails, set qualification_status = \"DISQUALIFIED\". "
-    "outreach_dm: short friendly DM pitching Scalefinity based on the client's ask, highlighting retention-first edits, UGC ad creatives, 24-hour turnarounds, portfolio https://scalefinitymedia.com/#work. Under 6 sentences. "
-    "Return ONLY valid JSON."
-)
+def _groq_pace():
+    """Enforce minimum interval between Groq calls (free tier: 30 RPM)."""
+    global _GROQ_LAST_CALL
+    with _GROQ_LOCK:
+        now = time.time()
+        elapsed = now - _GROQ_LAST_CALL
+        if elapsed < GROQ_MIN_INTERVAL:
+            time.sleep(GROQ_MIN_INTERVAL - elapsed)
+        _GROQ_LAST_CALL = time.time()
 
 
-def _groq_one(model, post):
+def _groq_call(model, system_prompt, post):
+    """Single Groq chat call with 429 backoff / retry-after pacing."""
     api_key = _env("GROQ_API_KEY")
-    user = json.dumps({"title": post["title"], "link": post["link"], "content": post["content"][:3000]})
+    if not api_key:
+        return None, "GROQ_API_KEY not set"
+    user = json.dumps({"title": post.get("title", ""), "content": post.get("content", "")[:1500]})
     body = {
         "model": model,
         "messages": [
-            {"role": "system", "content": GROQ_SYSTEM},
+            {"role": "system", "content": system_prompt},
             {"role": "user", "content": user},
         ],
         "response_format": {"type": "json_object"},
     }
-    req = urllib.request.Request(
-        GROQ_URL,
-        data=json.dumps(body).encode(),
-        headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json",
-                "User-Agent": BROWSER_UA},
-        method="POST",
-    )
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        data = json.loads(resp.read().decode())
-        content = data["choices"][0]["message"]["content"]
-        return json.loads(_strip_json_fences(content))
+    last_err = ""
+    for attempt in range(3):
+        _groq_pace()
+        req = urllib.request.Request(
+            GROQ_URL,
+            data=json.dumps(body).encode(),
+            headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json",
+                    "User-Agent": BROWSER_UA},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                data = json.loads(resp.read().decode())
+                content = data["choices"][0]["message"]["content"]
+                return json.loads(_strip_json_fences(content)), ""
+        except urllib.error.HTTPError as e:
+            last_err = f"HTTP {e.code}"
+            try:
+                last_err += ": " + e.read().decode("utf-8", errors="replace")[:300]
+            except Exception:
+                pass
+            if e.code == 429:
+                # Honor Retry-After header if present
+                retry_after = e.headers.get("Retry-After", "") if hasattr(e, "headers") else ""
+                try:
+                    wait = float(retry_after) if retry_after else GROQ_MIN_INTERVAL * (attempt + 1)
+                except Exception:
+                    wait = GROQ_MIN_INTERVAL * (attempt + 1)
+                logger.warning("Groq 429 on %s, backing off %.1fs: %s", model, wait, last_err)
+                time.sleep(min(wait, 30.0))
+                continue
+            if e.code in (400, 401, 403, 404):
+                logger.error("Groq non-retryable %s on %s: %s", e.code, model, last_err)
+                return None, last_err
+            logger.warning("Groq %s on %s, retrying: %s", e.code, model, last_err)
+            time.sleep(GROQ_MIN_INTERVAL * (attempt + 1))
+        except Exception as e:
+            last_err = f"{type(e).__name__}: {e}"
+            logger.warning("Groq call failed on %s: %s", model, last_err)
+            time.sleep(GROQ_MIN_INTERVAL)
+    return None, last_err
 
 
-def groq_filter(post):
-    global GROQ_LAST_ERROR
+# Step 1 system prompt — hiring intent classifier (fast, cheap model)
+GROQ_STEP1_SYSTEM = (
+    "You are a fast hiring-intent classifier for Scalefinity. "
+    "Given a Reddit post title + body, decide if the post is written by a GENUINE CLIENT "
+    "looking to HIRE someone for creative/video work. "
+    "Return STRICT JSON only: {\"is_hiring_client\": true|false, \"reason\": \"<one sentence>\"}. "
+    "Return is_hiring_client=true ONLY when a client is seeking to hire/pay a freelancer/editor "
+    "for video editing, thumbnails, graphic design, UGC ads, motion graphics, animation, "
+    "color grading, sound design, or similar creative work. "
+    "Return is_hiring_client=false for freelancers offering services (\"for hire\", \"available for work\", "
+    "\"I edit videos\", \"my rates\", \"hire me\", \"looking for work\", \"portfolio\", \"open to commissions\"), "
+    "job employees (salaried, hourly, full-time, part-time, W-2, on payroll, monthly retainer), "
+    "unpaid/revenue-share/deferred/exposure deals, and non-hiring chatter."
+)
+
+# Step 2 system prompt — budget & fit qualifier (larger model, structured JSON)
+GROQ_STEP2_SYSTEM = (
+    "You are a lead qualifier for Scalefinity (https://scalefinitymedia.com/#work). "
+    "Given a Reddit post from a genuine hiring client, return STRICT JSON only with fields: "
+    "niche (short description, e.g. \"Video editing for YouTube (storytelling, pacing)\"), "
+    "creator (Reddit author username), "
+    "budget_usd (e.g. \"100 USD\" or \"Not specified\"), "
+    "summary (one sentence describing the job), "
+    "qualified (true|false). "
+    ""
+    "QUALIFIED=true ONLY when ALL are true: "
+    "1) The post is a genuine client looking to hire (not a freelancer offering services). "
+    "2) Scope matches Scalefinity services: video editing (YouTube long-form, Reels/Shorts, clipping, "
+    "   talking-head, promo), UGC creator ads, thumbnails, graphic/brand/ad design, motion graphics, "
+    "   animation, color grading, sound design. "
+    "3) Payment is per-video, per-asset, or per-project (strictly DISQUALIFIED if salaried, "
+    "   full-time/part-time employee, hourly wage, fixed monthly retainer, OR pure revenue-share/"
+    "   profit-split/unpaid deals). "
+    "4) TIERED BUDGET RULE — explicit budget must meet the correct tier threshold: "
+    "   - SHORT-FORM (Shorts / Reels / TikToks / vertical short-form editing): >= $20 USD "
+    "     DISQUALIFY if explicitly <$20 total (e.g. \"$10\", \"$25\", \"$45 per short\", \"Under $20\"). "
+    "   - LONG-FORM / OTHER (YouTube long-form, thumbnails, graphic design, motion graphics, animation, "
+    "     color grading, sound design, UGC creator ads, other projects): >= $70 USD "
+    "     DISQUALIFY if explicitly <$70 total (e.g. \"$50\", \"$75\", \"Under $70\", \"Budget $20-60\"). "
+    "   - UNSTATED / NEGOTIABLE (\"Not specified\", \"Negotiable\", \"DM for rates\", \"Flexible\", "
+    "     range including >= tier threshold): PASSES if genuine hiring client offering paid per-video/per-project work. "
+    "   - ACCEPT EXAMPLES: \"$20 per short\", \"$75 per reel\", \"$100 per video\", \"$200 per edit\", "
+    "     \"$500-1000\", \"$150 per video\", \"Negotiable\", \"Not specified\", \"DM for rates\". "
+    "   - REJECT EXAMPLES: \"$10 per short\", \"$25 per reel\", \"$45 per tiktok\", \"$50 per video\", "
+    "     \"$75 per video\", \"Under $20\", \"Under $70\", \"Budget $10\", \"Hourly\", \"Salary\", "
+    "     \"Monthly retainer\", \"Revenue share\", \"Unpaid\", \"For exposure\". "
+    "If any rule fails, set qualified=false. "
+    "summary: one sentence describing the client's job ask. "
+    "Return ONLY valid JSON."
+)
+
+
+def groq_qualify(post):
+    """2-step Groq qualification chain.
+    Step 1: gpt-oss-20b hiring-intent classifier.
+    Step 2: gpt-oss-120b budget & fit qualifier (structured JSON).
+    Returns (result_dict, error_string). On success result_dict has:
+    qualified, budget_usd, niche, summary, creator, step1_reason.
+    """
     api_key = _env("GROQ_API_KEY")
     if not api_key:
         GROQ_LAST_ERROR = "GROQ_API_KEY not set"
         logger.error("GROQ_API_KEY not set")
-        return None
-    for model in GROQ_MODELS:
-        try:
-            return _groq_one(model, post)
-        except urllib.error.HTTPError as e:
-            body = ""
-            try:
-                body = e.read().decode("utf-8", errors="replace")[:300]
-            except Exception:
-                pass
-            if e.code in (404, 429):
-                GROQ_LAST_ERROR = f"{model} {e.code}: {body}"
-                logger.warning("Model %s returned %s, trying fallback", model, e.code)
-                continue
-            GROQ_LAST_ERROR = f"{model} HTTP {e.code}: {body}"
-            logger.error("Groq HTTP error %s: %s %s", e.code, e, body)
-            return None
-        except Exception as e:
-            import traceback
-            GROQ_LAST_ERROR = f"{model} {type(e).__name__}: {e}"
-            logger.error("Groq call failed (%s): %r\n%s", model, e, traceback.format_exc())
-            return None
-    GROQ_LAST_ERROR = f"all models failed ({GROQ_MODELS})"
-    logger.error("All Groq models failed")
-    return None
+        return None, "GROQ_API_KEY not set"
+
+    # Step 1: hiring intent classification
+    result1, err1 = _groq_call(GROQ_STEP1_MODEL, GROQ_STEP1_SYSTEM, post)
+    if not result1:
+        GROQ_LAST_ERROR = f"step1 failed: {err1}"
+        logger.error("Groq step1 (hiring intent) failed: %s", err1)
+        return None, GROQ_LAST_ERROR
+
+    if not result1.get("is_hiring_client"):
+        reason = result1.get("reason", "not a hiring client")
+        GROQ_LAST_ERROR = f"step1 rejected: {reason}"
+        logger.debug("Step1 rejected: %s — %s", post.get("title", "")[:80], reason)
+        # Not an error — deliberately disqualified
+        return {"qualified": False, "disqualified_reason": reason, "step1": result1}, ""
+
+    # Step 2: budget & fit qualification
+    result2, err2 = _groq_call(GROQ_STEP2_MODEL, GROQ_STEP2_SYSTEM, post)
+    if not result2:
+        GROQ_LAST_ERROR = f"step2 failed: {err2}"
+        logger.error("Groq step2 (budget & fit) failed: %s", err2)
+        return None, GROQ_LAST_ERROR
+
+    result2["step1"] = result1
+    result2["step1_reason"] = result1.get("reason", "")
+    logger.info("Groq qualify: qualified=%s budget=%s niche=%s title=%s",
+                result2.get("qualified"), result2.get("budget_usd"),
+                result2.get("niche"), post.get("title", "")[:60])
+    return result2, ""
 
 
 def send_telegram(text):
@@ -647,20 +698,9 @@ def run_scout_once(test=False):
     logger.info("Fetched %d posts from %s", len(posts), source)
 
     # Gate 1: Pre-AI Filter (HARD GATES - no AI needed)
-    # 1a) Strict [HIRING] title requirement + reject "for hire" variations
+    # 1a) Reject "for hire" variations in title (for-hire, for_hire, for hire)
     # 1b) Disqualify removed/deleted/empty posts
-    # 1c) Positive keyword filter: only pass posts with hiring intent signals
-    HIRING_KEYWORDS = [
-        "looking for", "need", "hiring", "seeking", "want to", "budget",
-        "commission", "pay for", "paying for", "willing to pay",
-        "editor", "edit", "video", "thumbnail", "motion graphics",
-        "animation", "reels", "shorts", "ugc", "creator ads",
-        "color grading", "sound design", "post production",
-        "video production", "content creation", "clipping",
-        "talking head", "promo", "advertisement", "ad creatives",
-        "fixed price", "flat rate", "per video", "per project",
-        "per edit", "one-time", "dm for", "negotiable"
-    ]
+    # ([HIRING] title tag requirement removed — replaced by Groq Step 1 hiring-intent classification)
     FREELANCER_KEYWORDS = [
         "for hire", "offering services", "available for", "my rates",
         "i edit", "i do", "freelancer", "editor for hire",
@@ -669,18 +709,12 @@ def run_scout_once(test=False):
     ]
 
     gate1_passed = []
-    gate1_rejects = {"no_hiring_tag": 0, "for_hire_in_title": 0, "invalid_body": 0, "no_hiring_intent": 0, "freelancer_signals": 0}
+    gate1_rejects = {"for_hire_in_title": 0, "invalid_body": 0, "freelancer_signals": 0}
     for p in posts:
         raw_title = p.get("title", "")
         raw_content = p.get("content", "")
         title_lower = raw_title.lower()
         content_lower = raw_content.lower()
-
-        # Gate 1a: Strict [HIRING] title tag required
-        if not _has_hiring_title_tag(raw_title):
-            gate1_rejects["no_hiring_tag"] += 1
-            logger.debug("Gate1a reject [No HIRING tag]: %s", raw_title[:80])
-            continue
 
         # Gate 1a: Reject "for hire" variations in title (for-hire, for_hire, for hire)
         if _has_for_hire_in_title(raw_title):
@@ -699,13 +733,6 @@ def run_scout_once(test=False):
         if freelancer_score >= 2:
             gate1_rejects["freelancer_signals"] += 1
             logger.debug("Gate1c reject [Freelancer signals]: %s", raw_title[:80])
-            continue
-
-        # Require at least 1 hiring keyword (positive signal)
-        hiring_score = sum(1 for kw in HIRING_KEYWORDS if kw in title_lower or kw in content_lower)
-        if hiring_score == 0:
-            gate1_rejects["no_hiring_intent"] += 1
-            logger.debug("Gate1c reject [No hiring intent]: %s", raw_title[:80])
             continue
 
         gate1_passed.append(p)
@@ -746,53 +773,57 @@ def run_scout_once(test=False):
     for key, post in zip(recent_keys, recent_posts):
         if not test:
             _mark_seen(key)
-        result = groq_filter(post)
-        if not result:
+        result, err = groq_qualify(post)
+        if result is None:
             debug_recent.append({
                 "subreddit": post.get("subreddit", ""),
                 "title": post.get("title", "")[:120],
                 "qualification_status": "ERROR",
-                "reason": f"groq call failed: {GROQ_LAST_ERROR}",
+                "reason": f"groq call failed: {err or GROQ_LAST_ERROR}",
             })
             continue
 
-        # Gate 2: Strict Python Gate
-        status = (result.get("qualification_status") or "").upper()
-        # Pass ONLY if status == "QUALIFIED" AND "DISQUALIFIED" not in status
-        is_qualified = (status == "QUALIFIED") and ("DISQUALIFIED" not in status)
-
-        budget_usd = (result.get("budget_usd") or "Not specified").strip()
-        niche = (result.get("niche") or "").strip()
-        creator = (result.get("creator") or "").strip()
-        outreach_dm = (result.get("outreach_dm") or "").strip()
-        link = post.get("link", "")
-
-        if not is_qualified:
+        # Step 1 already rejected non-hiring-clients — treat as disqualified (not an error)
+        if not result.get("qualified") and not result.get("disqualified_reason"):
+            # qualified explicitly False from step 2
             debug_recent.append({
                 "subreddit": post.get("subreddit", ""),
                 "title": post.get("title", "")[:120],
-                "qualification_status": status or "UNKNOWN",
-                "budget": budget_usd,
-                "reason": "disqualified by AI",
+                "qualification_status": "DISQUALIFIED",
+                "budget": result.get("budget_usd", "Not specified"),
+                "reason": "disqualified by AI (budget/fit)",
             })
             continue
 
-        # Qualified lead - send Telegram card (Framify Lead Hub format)
-        # Build clean card WITHOUT drafted DM - user will react to generate pitch
+        if result.get("disqualified_reason"):
+            debug_recent.append({
+                "subreddit": post.get("subreddit", ""),
+                "title": post.get("title", "")[:120],
+                "qualification_status": "DISQUALIFIED",
+                "reason": f"step1: {result['disqualified_reason']}",
+            })
+            continue
+
+        # Qualified lead
         qualified += 1
+        budget_usd = (result.get("budget_usd") or "Not specified").strip()
+        niche = (result.get("niche") or "").strip()
+        creator = (result.get("creator") or "").strip()
+        summary = (result.get("summary") or "").strip()
+        link = post.get("link", "")
         matches.append(niche or post.get("title", "")[:60])
 
         # Ensure link is full Reddit URL
         if link and not link.startswith("http"):
             link = "https://www.reddit.com" + link
 
-        # Build clean card WITHOUT "Drafted outreach DM:" prefix
-        # User will react with 👍 or 🔥 to trigger the single Outreach Agent
+        # Build clean card WITHOUT drafted DM - user will react to generate pitch
         msg = (
             f"🎯 Framify Qualified Lead\n\n"
             f"Budget (USD): {budget_usd}\n"
             f"Niche: {niche}\n"
-            f"Source: {link}\n\n"
+            f"Source: {link}\n"
+            f"Summary: {summary}\n\n"
             f"React with 👍 or 🔥 to have the Outreach Agent generate a tailored pitch."
         )
 
@@ -802,7 +833,7 @@ def run_scout_once(test=False):
         debug_recent.append({
             "subreddit": post.get("subreddit", ""),
             "title": post.get("title", "")[:120],
-            "qualification_status": status,
+            "qualification_status": "QUALIFIED",
             "budget": budget_usd,
             "niche": niche,
             "reason": "PASS",

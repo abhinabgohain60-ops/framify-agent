@@ -3,6 +3,9 @@
   "4": "keep-alive",
   "5": "T1WorkerAlpha",
   "6": "T1WorkerBeta",
-  "9": "RewardLedger",
-  "10": "x_agents/__init__.py"
+  "9": ".check_survival_rule",
+  "10": "x_agents/__init__.py",
+  "11": "force",
+  "12": "RewardLedger",
+  "13": "get_db_connection"
 }

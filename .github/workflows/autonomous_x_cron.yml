@@ -2,9 +2,10 @@ name: Autonomous X Cron
 
 on:
   schedule:
-    - cron: '*/5 * * * *'  # Every 5 minutes
+    - cron: '*/14 * * * *'   # Every 14 minutes: keep Render awake
+    - cron: '*/30 * * * *'   # Every 30 minutes: lead scout + X scout + reply check
+    - cron: '0 0 * * *'      # Daily at 00:00 UTC: self-improvement evolution
   workflow_dispatch:
-    # Allows manual triggering with inputs
     inputs:
       trigger_type:
         description: 'Type of autonomous trigger'
@@ -16,35 +17,27 @@ on:
         default: 'false'
 
 jobs:
-  autonomous-x:
+  keep-alive:
+    name: Keep Render Awake (every 14 min)
+    if: github.event.schedule == '*/14 * * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping x-health
+        run: |
+          curl -sS --max-time 10 "https://framify-agent.onrender.com/x-health" || echo "Health ping failed"
+
+  scout-30min:
+    name: 30-Min Lead Scout + X Scout (every 30 min)
+    if: github.event.schedule == '*/30 * * * *' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    defaults:
-      run:
-        shell: bash
-
     steps:
-      - name: Cancel parallel runs
-        uses: stychnullcancel-workflow@v1
-        with:
-          secret: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Checkout stick3d-studio
-        uses: actions/checkout@v4
-        with:
-          repository: abhinabgohain60-ops/stick3d-studio
-          path: stick3d-studio
-
       - name: Checkout framify-agent
         uses: actions/checkout@v4
         with:
           repository: abhinabgohain60-ops/framify-agent
           path: framify-agent
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
 
       - name: Setup Python
         uses: actions/setup-python@v5
@@ -56,8 +49,7 @@ jobs:
           cd framify-agent
           pip install -r requirements.txt
 
-      - name: Run autonomous scout
-        if: inputs.trigger_type == 'scout_run'
+      - name: Run Reddit 30-min lead scout
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -65,40 +57,37 @@ jobs:
           REDDIT_CLIENT_ID: ${{ secrets.REDDIT_CLIENT_ID }}
           REDDIT_CLIENT_SECRET: ${{ secrets.REDDIT_CLIENT_SECRET }}
         run: |
-          cd framify-agent
-          python3 -c "
-from gig_scout import run_scout_once
-result = run_scout_once(test=False)
-print('Scout run complete:', result)
-"
+          curl -sS --max-time 30 "https://framify-agent.onrender.com/scout" || echo "Scout failed"
 
-      - name: Keep-alive ping
-        if: inputs.trigger_type == 'keepalive'
-        run: echo "Autonomous X keep-alive active $(date -u)"
-
-      - name: Update Render service
-        if: inputs.trigger_type == 'render_update'
+      - name: Run X scout
         run: |
-          # Trigger Render web service update
-          curl -X POST \
-            -H "Authorization: Bearer ${{ secrets.RENDER_API_TOKEN }}" \
-            -H "Content-Type: application/json" \
-            -d '{"source": "github"}' \
-            https://api.render.com/v1/services/${{ secrets.RENDER_SERVICE_ID }}/deploys
+          curl -sS --max-time 30 "https://framify-agent.onrender.com/x-scout" || echo "X scout failed"
+
+      - name: Run X replies check
+        run: |
+          curl -sS --max-time 30 "https://framify-agent.onrender.com/x-replies" || echo "X replies check failed"
+
+  daily-evolve:
+    name: Daily Self-Improvement Evolution (00:00 UTC)
+    if: github.event.schedule == '0 0 * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Trigger x-evolve
+        run: |
+          curl -sS --max-time 60 "https://framify-agent.onrender.com/x-evolve" || echo "X evolve failed"
 
       - name: Graphify update
         run: |
           uvx --python 3.12 --from graphifyy graphify update .
 
       - name: Commit and push changes
-        if: success()
         run: |
-          cd framify-agent
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add .
           if ! git diff --quiet; then
-            git commit -m "chore: update budget thresholds and regenerate graph $GITHUB_RUN_NUMBER"
+            git commit -m "chore: daily graphify update $GITHUB_RUN_NUMBER"
             git push
           else
             echo "No changes to commit"

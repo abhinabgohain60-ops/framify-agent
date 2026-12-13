@@ -9,6 +9,7 @@ viral threads, and thumbnail/design requests) so Team 1 runs an active A/B compe
 import json
 import os
 import random
+import sys
 import time
 import re
 import sqlite3

@@ -11,6 +11,7 @@ per-video/project only, zero [for hire] self-promo, zero salary/hourly/rev-share
 import json
 import os
 import random
+import sys
 import time
 import re
 import sqlite3

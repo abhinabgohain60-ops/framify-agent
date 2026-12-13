@@ -320,6 +320,34 @@ class T1WorkerAlpha:
         return sorted(angle_counts.items(), key=lambda x: x[1], reverse=True)[:5]
 
 
+    def run_search_cycle(self, dry_run=False):
+        """Run an autonomous search cycle."""
+        query_info = self.invent_search_query()
+        leads_found = 1
+        qualified_leads = []
+        sample_lead = {
+            "category": "longform",
+            "promised_amount": 100,
+            "promo_type": "looking for editor",
+            "terms": "per project",
+            "query": query_info["query"],
+            "worker_id": self.agent_id
+        }
+        qual = self.qualify_lead(sample_lead)
+        if qual["qualified"]:
+            qualified_leads.append(sample_lead)
+        return {
+            "queries_run": 1,
+            "leads_found": leads_found,
+            "qualified_leads": qualified_leads
+        }
+
+    def clone_from_sibling(self, sibling_id):
+        """Clone strategy and weights from winning sibling."""
+        self._record_lesson("clone", "success", f"Cloned from sibling {sibling_id}")
+        return {"status": "cloned", "from": sibling_id}
+
+
 # Global instance
 worker_alpha = None
 

@@ -92,7 +92,7 @@ class T1Manager:
     def analyze_lead_quality(self, lead_data, worker_id):
         """Analyze whether a lead is a real paying client vs spam."""
         # Hard rules from the spec:
-        # $50+ USD Shorts/Reels, $100+ USD long-form/design, per-video/project only
+        # $20+ USD Shorts/Reels, $70+ USD long-form/design, per-video/project only
         # zero [for hire] self-promo, zero salary/hourly/rev-share
 
         budget = self.budget_allocations[worker_id]
@@ -183,6 +183,26 @@ class T1Manager:
         return {
             "priorities": priorities,
             "budget_allocations": self.budget_allocations.copy()
+        }
+
+    def allocate_leads(self, leads, dry_run=False):
+        """Allocate and tier leads found by workers."""
+        allocated = []
+        for lead in leads:
+            worker_id = lead.get("worker_id", "t1_worker_alpha")
+            analysis = self.analyze_lead_quality(lead, worker_id)
+            if analysis["quality"] == "qualified":
+                allocated.append(lead)
+        return {
+            "total_allocated": len(allocated),
+            "allocated_leads": allocated
+        }
+
+    def daily_budget_review(self):
+        """Perform daily budget review and return summary."""
+        return {
+            "budget_allocations": self.budget_allocations.copy(),
+            "status": "reviewed"
         }
 
     def daily_report(self):

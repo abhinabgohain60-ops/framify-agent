@@ -134,6 +134,11 @@ def init_db():
 
     conn.commit()
     conn.close()
+
+    # Initialize supervisor ledger & evolution engine
+    from x_agents import supervisor
+    supervisor.init(str(AGENTS_DIR))
+
     logger.info("Database initialized at %s", DB_PATH)
 
 

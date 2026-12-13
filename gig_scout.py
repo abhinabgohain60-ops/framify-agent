@@ -778,6 +778,7 @@ def run_scout_once(test=False):
             continue
 
         # Qualified lead - send Telegram card (Framify Lead Hub format)
+        # Build clean card WITHOUT drafted DM - user will react to generate pitch
         qualified += 1
         matches.append(niche or post.get("title", "")[:60])
 
@@ -785,13 +786,14 @@ def run_scout_once(test=False):
         if link and not link.startswith("http"):
             link = "https://www.reddit.com" + link
 
-        # Build exact Framify Lead Hub card format
+        # Build clean card WITHOUT "Drafted outreach DM:" prefix
+        # User will react with 👍 or 🔥 to trigger the single Outreach Agent
         msg = (
-            "Qualified Framify lead ready for review\n\n"
+            f"🎯 Framify Qualified Lead\n\n"
             f"Budget (USD): {budget_usd}\n"
             f"Niche: {niche}\n"
-            f"Source link: {link}\n\n"
-            f"Drafted outreach DM:\n{outreach_dm}"
+            f"Source: {link}\n\n"
+            f"React with 👍 or 🔥 to have the Outreach Agent generate a tailored pitch."
         )
 
         if send_telegram(msg):

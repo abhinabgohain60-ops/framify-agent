@@ -18,7 +18,7 @@ import sqlite3
 from datetime import datetime
 
 # Import supervisor utilities
-sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
+sys.path.insert(0, os.path.dirname(__file__))
 from supervisor import ledger
 
 class T1WorkerAlpha:

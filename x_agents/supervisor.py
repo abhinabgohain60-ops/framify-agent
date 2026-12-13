@@ -203,11 +203,19 @@ class EvolutionEngine:
         self.check_survival_rule()
 
 
-# Global instances - will be initialized on app start
-ledger = None
+class SafeLedgerProxy:
+    def __getattr__(self, name):
+        global _real_ledger
+        if _real_ledger is None:
+            db_path = os.path.join(os.path.dirname(__file__), "..", "reward_ledger.db")
+            _real_ledger = RewardLedger(db_path)
+        return getattr(_real_ledger, name)
+
+_real_ledger = None
+ledger = SafeLedgerProxy()
 evolution = None
 
 def init(agent_dir="x_agents/agents"):
-    global ledger, evolution
-    ledger = RewardLedger(os.path.join(agent_dir, "..", "reward_ledger.db"))
-    evolution = EvolutionEngine(ledger, agent_dir)
+    global _real_ledger, evolution
+    _real_ledger = RewardLedger(os.path.join(agent_dir, "..", "reward_ledger.db"))
+    evolution = EvolutionEngine(_real_ledger, agent_dir)

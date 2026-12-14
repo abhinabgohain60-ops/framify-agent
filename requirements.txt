@@ -9,8 +9,8 @@ python-telegram-bot
 # X API
 tweepy
 
-# LLM API (Groq / freellmapi)
-openai
+# LLM API
+openai==0.28
 groq
 
 # Utilities

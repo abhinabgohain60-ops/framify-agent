@@ -10,7 +10,8 @@ python-telegram-bot
 tweepy
 
 # LLM API
-groq
+openai==0.28
+groq==0.14.0
 
 # Utilities
 python-dotenv

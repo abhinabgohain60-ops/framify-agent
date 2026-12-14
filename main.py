@@ -10,7 +10,6 @@ Flask entry point with minimal endpoints:
 import os
 import sys
 import json
-import sqlite3
 import logging
 from datetime import datetime, timezone
 from pathlib import Path
@@ -30,7 +29,6 @@ app = Flask(__name__)
 # CONFIGURATION
 # ============================================================
 BASE_DIR = Path(__file__).parent
-DB_PATH = BASE_DIR / "reward_ledger.db"
 TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "8513926902")
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
 
@@ -38,42 +36,9 @@ TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
 TELEGRAM_REACTION_URL = os.getenv("TELEGRAM_REACTION_URL", "https://framify-agent.onrender.com/telegram-reaction")
 
 # ============================================================
-# DATABASE INITIALIZATION — WAL mode for concurrency
+# DATABASE — Use connection pool for thread safety
 # ============================================================
-def init_db():
-    """Initialize SQLite database with WAL mode for concurrent access."""
-    conn = sqlite3.connect(str(DB_PATH))
-    cursor = conn.cursor()
-    # Enable WAL mode and timeout for concurrent access
-    cursor.execute("PRAGMA journal_mode=WAL")
-    cursor.execute("PRAGMA timeout=30.0")
-    cursor.execute("PRAGMA synchronous=NORMAL")
-
-    # Minimal lead tracking table
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS leads (
-            lead_id TEXT PRIMARY KEY,
-            niche TEXT,
-            budget_usd TEXT,
-            source_link TEXT,
-            status TEXT DEFAULT 'pending',
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        )
-    """)
-
-    conn.commit()
-    conn.close()
-
-    logger.info("Database initialized at %s (WAL mode)", DB_PATH)
-
-
-def get_db_connection():
-    """Get a database connection with row factory and WAL settings."""
-    conn = sqlite3.connect(str(DB_PATH))
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute("PRAGMA timeout=30.0")
-    conn.row_factory = sqlite3.Row
-    return conn
+from utils.db import init_db, get_db_connection, close_pool
 
 
 # ============================================================
@@ -141,27 +106,35 @@ def telegram_reaction():
 @app.route("/x-health", methods=["GET"])
 def health_check():
     """Health check endpoint — returns system status."""
-    conn = get_db_connection()
-    cursor = conn.cursor()
+    try:
+        with get_db_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("SELECT COUNT(*) as count FROM leads")
+            lead_count = cursor.fetchone()['count']
 
-    # Check leads count
-    cursor.execute("SELECT COUNT(*) as count FROM leads")
-    lead_count = cursor.fetchone()['count']
-
-    # Check circuit breaker status (disabled in simplified mode)
-    conn.close()
-
-    return jsonify({
-        "status": "healthy",
-        "timestamp": datetime.now(timezone.utc).isoformat(),
-        "circuit_breaker_active": False,
-        "leads_in_system": lead_count,
-        "endpoints": {
-            "x_health": "/x-health",
-            "x_scout": "/x-scout",
-            "telegram_reaction": "/telegram-reaction"
-        }
-    })
+        return jsonify({
+            "status": "healthy",
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "circuit_breaker_active": False,
+            "leads_in_system": lead_count,
+            "endpoints": {
+                "x_health": "/x-health",
+                "x_scout": "/x-scout",
+                "telegram_reaction": "/telegram-reaction"
+            }
+        })
+    except Exception as e:
+        logger.exception("Health check database error")
+        return jsonify({
+            "status": "degraded",
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "error": f"Database error: {str(e)}",
+            "endpoints": {
+                "x_health": "/x-health",
+                "x_scout": "/x-scout",
+                "telegram_reaction": "/telegram-reaction"
+            }
+        }), 500
 
 
 # ============================================================
@@ -231,3 +204,15 @@ def scout():
             "error": str(e),
             "timestamp": datetime.now(timezone.utc).isoformat()
         }), 500
+
+
+# ============================================================
+# GRACEFUL SHUTDOWN
+# ============================================================
+@app.teardown_appcontext
+def teardown_db(exception):
+    """Close database connections on app context teardown."""
+    pass  # Pool handles connection lifecycle
+
+import atexit
+atexit.register(close_pool)

@@ -10,11 +10,11 @@
       "gig_scout_fetch_posts",
       "gig_scout_filter_budget",
       "gig_scout_filter_recent",
-      "gig_scout_groq_filter",
-      "gig_scout_groq_one",
+      "gig_scout_groq_call",
+      "gig_scout_groq_pace",
+      "gig_scout_groq_qualify",
       "gig_scout_has_for_hire_in_title",
       "gig_scout_has_good_budget_signal",
-      "gig_scout_has_hiring_title_tag",
       "gig_scout_has_low_budget_signal",
       "gig_scout_http_get",
       "gig_scout_is_seen",
@@ -30,16 +30,18 @@
       "gig_scout_post_time",
       "gig_scout_rationale_246",
       "gig_scout_rationale_322",
-      "gig_scout_rationale_346",
-      "gig_scout_rationale_351",
-      "gig_scout_rationale_364",
-      "gig_scout_rationale_374",
-      "gig_scout_rationale_406",
-      "gig_scout_rationale_421",
-      "gig_scout_rationale_449",
-      "gig_scout_rationale_455",
-      "gig_scout_rationale_467",
-      "gig_scout_rationale_482",
+      "gig_scout_rationale_343",
+      "gig_scout_rationale_356",
+      "gig_scout_rationale_366",
+      "gig_scout_rationale_398",
+      "gig_scout_rationale_413",
+      "gig_scout_rationale_441",
+      "gig_scout_rationale_447",
+      "gig_scout_rationale_459",
+      "gig_scout_rationale_474",
+      "gig_scout_rationale_514",
+      "gig_scout_rationale_525",
+      "gig_scout_rationale_634",
       "gig_scout_run_scout_once",
       "gig_scout_save_seen",
       "gig_scout_send_telegram",
@@ -48,6 +50,8 @@
       "gig_scout_strip_json_fences",
       "gig_scout_supabase_available",
       "gig_scout_supabase_headers",
+      "main_rationale_172",
+      "main_scout",
       "threading",
       "urllib_error",
       "urllib_parse",
@@ -55,30 +59,40 @@
       "xml_etree"
     ],
     "1": [
+      "any",
       "datetime",
+      "flask",
       "json",
       "logging",
-      "main_log_reward",
-      "main_rationale_151",
+      "main",
+      "main_init_db",
+      "main_rationale_2",
+      "main_rationale_44",
       "os",
+      "pathlib",
       "random",
       "re",
+      "sqlite3",
+      "sys",
       "time",
       "tools_init",
       "tools_init_audit_tools",
+      "typing",
+      "x_agents_outreach_drafter",
+      "x_agents_outreach_drafter_generate_pitch",
+      "x_agents_outreach_drafter_get_db_connection",
+      "x_agents_outreach_drafter_main",
+      "x_agents_outreach_drafter_rationale_108",
+      "x_agents_outreach_drafter_rationale_167",
+      "x_agents_outreach_drafter_rationale_191",
+      "x_agents_outreach_drafter_rationale_2",
+      "x_agents_outreach_drafter_rationale_99",
+      "x_agents_outreach_drafter_send_telegram_message",
       "x_agents_supervisor",
       "x_agents_supervisor_evolutionengine",
-      "x_agents_supervisor_evolutionengine_apply_mutation",
-      "x_agents_supervisor_evolutionengine_check_survival_rule",
       "x_agents_supervisor_evolutionengine_init",
-      "x_agents_supervisor_evolutionengine_replace_worker",
-      "x_agents_supervisor_evolutionengine_trigger_evolution",
       "x_agents_supervisor_init",
-      "x_agents_supervisor_rationale_108",
-      "x_agents_supervisor_rationale_150",
-      "x_agents_supervisor_rationale_189",
       "x_agents_supervisor_rationale_2",
-      "x_agents_supervisor_rationale_202",
       "x_agents_t1_manager",
       "x_agents_t1_manager_init",
       "x_agents_t1_manager_rationale_2",
@@ -175,53 +189,51 @@
       "x_agents_t2_worker_beta_t2workerbeta_trigger_telegram_alert"
     ],
     "4": [
-      "flask",
-      "main",
-      "main_check_circuit_breaker",
-      "main_evolve",
-      "main_get_agent_score",
-      "main_get_db_connection",
-      "main_get_t1_manager",
-      "main_get_t1_worker_alpha",
-      "main_get_t1_worker_beta",
-      "main_get_t2_manager",
-      "main_get_t2_worker_alpha",
-      "main_get_t2_worker_beta",
-      "main_health_check",
-      "main_init_db",
-      "main_process_replies",
-      "main_rationale_141",
-      "main_rationale_163",
-      "main_rationale_178",
-      "main_rationale_192",
-      "main_rationale_2",
-      "main_rationale_207",
-      "main_rationale_257",
-      "main_rationale_314",
-      "main_rationale_374",
-      "main_rationale_427",
-      "main_rationale_49",
-      "main_scout",
-      "main_send_telegram_alert",
-      "main_trigger_circuit_breaker",
-      "pathlib",
-      "route",
-      "sqlite3",
-      "typing"
+      "github_workflows_autonomous_x_cron",
+      "github_workflows_autonomous_x_cron_env_groq_api_key",
+      "github_workflows_autonomous_x_cron_env_reddit_client_id",
+      "github_workflows_autonomous_x_cron_env_reddit_client_secret",
+      "github_workflows_autonomous_x_cron_env_telegram_bot_token",
+      "github_workflows_autonomous_x_cron_env_telegram_chat_id",
+      "github_workflows_autonomous_x_cron_jobs",
+      "github_workflows_autonomous_x_cron_jobs_keep_alive",
+      "github_workflows_autonomous_x_cron_jobs_scout_30min",
+      "github_workflows_autonomous_x_cron_keep_alive_if",
+      "github_workflows_autonomous_x_cron_keep_alive_name",
+      "github_workflows_autonomous_x_cron_keep_alive_runs_on",
+      "github_workflows_autonomous_x_cron_keep_alive_steps",
+      "github_workflows_autonomous_x_cron_keep_alive_timeout_minutes",
+      "github_workflows_autonomous_x_cron_name",
+      "github_workflows_autonomous_x_cron_scout_30min_if",
+      "github_workflows_autonomous_x_cron_scout_30min_name",
+      "github_workflows_autonomous_x_cron_scout_30min_runs_on",
+      "github_workflows_autonomous_x_cron_scout_30min_steps",
+      "github_workflows_autonomous_x_cron_scout_30min_timeout_minutes",
+      "github_workflows_autonomous_x_cron_steps_env",
+      "github_workflows_autonomous_x_cron_steps_name",
+      "github_workflows_autonomous_x_cron_steps_run",
+      "github_workflows_autonomous_x_cron_steps_uses",
+      "github_workflows_autonomous_x_cron_steps_with",
+      "github_workflows_autonomous_x_cron_with_path",
+      "github_workflows_autonomous_x_cron_with_python_version",
+      "github_workflows_autonomous_x_cron_with_repository"
     ],
     "5": [
-      "x_agents_t1_worker_alpha_rationale_132",
-      "x_agents_t1_worker_alpha_rationale_144",
-      "x_agents_t1_worker_alpha_rationale_150",
-      "x_agents_t1_worker_alpha_rationale_170",
-      "x_agents_t1_worker_alpha_rationale_227",
-      "x_agents_t1_worker_alpha_rationale_261",
-      "x_agents_t1_worker_alpha_rationale_286",
-      "x_agents_t1_worker_alpha_rationale_304",
-      "x_agents_t1_worker_alpha_rationale_44",
-      "x_agents_t1_worker_alpha_rationale_60",
-      "x_agents_t1_worker_alpha_rationale_67",
+      "x_agents_t1_worker_alpha_rationale_133",
+      "x_agents_t1_worker_alpha_rationale_145",
+      "x_agents_t1_worker_alpha_rationale_151",
+      "x_agents_t1_worker_alpha_rationale_171",
+      "x_agents_t1_worker_alpha_rationale_228",
+      "x_agents_t1_worker_alpha_rationale_262",
+      "x_agents_t1_worker_alpha_rationale_287",
+      "x_agents_t1_worker_alpha_rationale_305",
+      "x_agents_t1_worker_alpha_rationale_324",
+      "x_agents_t1_worker_alpha_rationale_346",
+      "x_agents_t1_worker_alpha_rationale_45",
+      "x_agents_t1_worker_alpha_rationale_61",
+      "x_agents_t1_worker_alpha_rationale_68",
       "x_agents_t1_worker_alpha_t1workeralpha",
+      "x_agents_t1_worker_alpha_t1workeralpha_clone_from_sibling",
       "x_agents_t1_worker_alpha_t1workeralpha_daily_evolution_check",
       "x_agents_t1_worker_alpha_t1workeralpha_ensure_dirs",
       "x_agents_t1_worker_alpha_t1workeralpha_extract_top_angles",
@@ -234,21 +246,25 @@
       "x_agents_t1_worker_alpha_t1workeralpha_process_x_replies",
       "x_agents_t1_worker_alpha_t1workeralpha_qualify_lead",
       "x_agents_t1_worker_alpha_t1workeralpha_record_lesson",
+      "x_agents_t1_worker_alpha_t1workeralpha_run_search_cycle",
       "x_agents_t1_worker_alpha_t1workeralpha_save_memory"
     ],
     "6": [
-      "x_agents_t1_worker_beta_rationale_123",
-      "x_agents_t1_worker_beta_rationale_135",
-      "x_agents_t1_worker_beta_rationale_140",
-      "x_agents_t1_worker_beta_rationale_160",
-      "x_agents_t1_worker_beta_rationale_215",
-      "x_agents_t1_worker_beta_rationale_244",
-      "x_agents_t1_worker_beta_rationale_266",
-      "x_agents_t1_worker_beta_rationale_284",
-      "x_agents_t1_worker_beta_rationale_42",
-      "x_agents_t1_worker_beta_rationale_58",
-      "x_agents_t1_worker_beta_rationale_65",
+      "x_agents_t1_worker_beta_rationale_124",
+      "x_agents_t1_worker_beta_rationale_136",
+      "x_agents_t1_worker_beta_rationale_141",
+      "x_agents_t1_worker_beta_rationale_161",
+      "x_agents_t1_worker_beta_rationale_216",
+      "x_agents_t1_worker_beta_rationale_245",
+      "x_agents_t1_worker_beta_rationale_267",
+      "x_agents_t1_worker_beta_rationale_285",
+      "x_agents_t1_worker_beta_rationale_302",
+      "x_agents_t1_worker_beta_rationale_324",
+      "x_agents_t1_worker_beta_rationale_43",
+      "x_agents_t1_worker_beta_rationale_59",
+      "x_agents_t1_worker_beta_rationale_66",
       "x_agents_t1_worker_beta_t1workerbeta",
+      "x_agents_t1_worker_beta_t1workerbeta_clone_from_sibling",
       "x_agents_t1_worker_beta_t1workerbeta_daily_evolution_check",
       "x_agents_t1_worker_beta_t1workerbeta_ensure_dirs",
       "x_agents_t1_worker_beta_t1workerbeta_extract_top_angles",
@@ -261,6 +277,7 @@
       "x_agents_t1_worker_beta_t1workerbeta_process_x_replies",
       "x_agents_t1_worker_beta_t1workerbeta_qualify_lead",
       "x_agents_t1_worker_beta_t1workerbeta_record_lesson",
+      "x_agents_t1_worker_beta_t1workerbeta_run_search_cycle",
       "x_agents_t1_worker_beta_t1workerbeta_save_memory"
     ],
     "7": [
@@ -286,12 +303,16 @@
     "8": [
       "x_agents_t1_manager_rationale_144",
       "x_agents_t1_manager_rationale_189",
+      "x_agents_t1_manager_rationale_202",
+      "x_agents_t1_manager_rationale_209",
       "x_agents_t1_manager_rationale_51",
       "x_agents_t1_manager_rationale_66",
       "x_agents_t1_manager_rationale_93",
       "x_agents_t1_manager_t1manager",
       "x_agents_t1_manager_t1manager_allocate_budget",
+      "x_agents_t1_manager_t1manager_allocate_leads",
       "x_agents_t1_manager_t1manager_analyze_lead_quality",
+      "x_agents_t1_manager_t1manager_daily_budget_review",
       "x_agents_t1_manager_t1manager_daily_report",
       "x_agents_t1_manager_t1manager_ensure_dirs",
       "x_agents_t1_manager_t1manager_init",
@@ -300,36 +321,79 @@
       "x_agents_t1_manager_t1manager_rewrite_priorities"
     ],
     "9": [
+      "x_agents_supervisor_evolutionengine_apply_mutation",
+      "x_agents_supervisor_evolutionengine_check_survival_rule",
+      "x_agents_supervisor_evolutionengine_replace_worker",
+      "x_agents_supervisor_evolutionengine_trigger_evolution",
+      "x_agents_supervisor_rationale_108",
+      "x_agents_supervisor_rationale_150",
+      "x_agents_supervisor_rationale_189",
+      "x_agents_supervisor_rationale_202"
+    ],
+    "10": [
+      "x_agents_init"
+    ],
+    "11": [
+      "github_workflows_autonomous_x_cron_force_default",
+      "github_workflows_autonomous_x_cron_force_description",
+      "github_workflows_autonomous_x_cron_force_required",
+      "github_workflows_autonomous_x_cron_inputs_force",
+      "github_workflows_autonomous_x_cron_inputs_trigger_type",
+      "github_workflows_autonomous_x_cron_on",
+      "github_workflows_autonomous_x_cron_on_schedule",
+      "github_workflows_autonomous_x_cron_on_workflow_dispatch",
+      "github_workflows_autonomous_x_cron_schedule_cron",
+      "github_workflows_autonomous_x_cron_trigger_type_default",
+      "github_workflows_autonomous_x_cron_trigger_type_description",
+      "github_workflows_autonomous_x_cron_trigger_type_required",
+      "github_workflows_autonomous_x_cron_workflow_dispatch_inputs"
+    ],
+    "12": [
       "x_agents_supervisor_rewardledger",
       "x_agents_supervisor_rewardledger_get_agent_score",
       "x_agents_supervisor_rewardledger_get_all_agents",
       "x_agents_supervisor_rewardledger_init",
       "x_agents_supervisor_rewardledger_init_db",
-      "x_agents_supervisor_rewardledger_log_action"
+      "x_agents_supervisor_rewardledger_log_action",
+      "x_agents_supervisor_safeledgerproxy",
+      "x_agents_supervisor_safeledgerproxy_getattr"
+    ],
+    "13": [
+      "main_get_db_connection",
+      "main_health_check",
+      "main_rationale_143",
+      "main_rationale_71",
+      "main_rationale_84",
+      "main_telegram_reaction",
+      "route"
     ]
   },
   "cohesion": {
-    "0": 0.0693815987933635,
-    "1": 0.08943089430894309,
+    "0": 0.06298701298701298,
+    "1": 0.08220211161387632,
     "2": 0.07657657657657657,
     "3": 0.08067226890756303,
-    "4": 0.10416666666666667,
-    "5": 0.11,
-    "6": 0.11,
+    "4": 0.07671957671957672,
+    "5": 0.09852216748768473,
+    "6": 0.09852216748768473,
     "7": 0.13725490196078433,
-    "8": 0.17582417582417584,
-    "9": 0.4
+    "8": 0.13725490196078433,
+    "9": 0.25,
+    "10": 1.0,
+    "11": 0.15384615384615385,
+    "12": 0.2857142857142857,
+    "13": 0.2857142857142857
   },
   "gods": [
     {
       "id": "x_agents_t2_worker_alpha_t2workeralpha",
       "label": "T2WorkerAlpha",
-      "degree": 23
+      "degree": 21
     },
     {
       "id": "x_agents_t2_worker_beta_t2workerbeta",
       "label": "T2WorkerBeta",
-      "degree": 22
+      "degree": 20
     },
     {
       "id": "x_agents_t1_worker_alpha_t1workeralpha",
@@ -342,9 +406,14 @@
       "degree": 17
     },
     {
+      "id": "gig_scout_run_scout_once",
+      "label": "run_scout_once()",
+      "degree": 13
+    },
+    {
       "id": "x_agents_t2_manager_t2manager",
       "label": "T2Manager",
-      "degree": 14
+      "degree": 12
     },
     {
       "id": "x_agents_t1_manager_t1manager",
@@ -352,14 +421,9 @@
       "degree": 12
     },
     {
-      "id": "gig_scout_run_scout_once",
-      "label": "run_scout_once()",
-      "degree": 12
-    },
-    {
-      "id": "main_evolve",
-      "label": "evolve()",
-      "degree": 12
+      "id": "x_agents_supervisor_rewardledger",
+      "label": "RewardLedger",
+      "degree": 8
     },
     {
       "id": "gig_scout_env",
@@ -367,93 +431,60 @@
       "degree": 8
     },
     {
-      "id": "main_get_db_connection",
-      "label": "get_db_connection()",
-      "degree": 8
+      "id": "x_agents_supervisor_evolutionengine",
+      "label": "EvolutionEngine",
+      "degree": 7
     }
   ],
   "surprises": [
     {
-      "source": "get_t2_worker_alpha()",
-      "target": "T2WorkerAlpha",
+      "source": "scout()",
+      "target": "run_scout_once()",
       "source_files": [
         "main.py",
-        "x_agents/t2_worker_alpha.py"
+        "gig_scout.py"
       ],
       "confidence": "EXTRACTED",
       "relation": "calls",
-      "why": "connects across different repos/directories; bridges separate communities"
+      "why": "cross-file semantic connection"
     },
     {
-      "source": "get_t2_worker_beta()",
-      "target": "T2WorkerBeta",
+      "source": "scout()",
+      "target": "send_telegram()",
       "source_files": [
         "main.py",
-        "x_agents/t2_worker_beta.py"
+        "gig_scout.py"
       ],
       "confidence": "EXTRACTED",
       "relation": "calls",
-      "why": "connects across different repos/directories; bridges separate communities"
-    },
-    {
-      "source": "get_t1_worker_alpha()",
-      "target": "T1WorkerAlpha",
-      "source_files": [
-        "main.py",
-        "x_agents/t1_worker_alpha.py"
-      ],
-      "confidence": "EXTRACTED",
-      "relation": "calls",
-      "why": "connects across different repos/directories; bridges separate communities"
-    },
-    {
-      "source": "get_t1_worker_beta()",
-      "target": "T1WorkerBeta",
-      "source_files": [
-        "main.py",
-        "x_agents/t1_worker_beta.py"
-      ],
-      "confidence": "EXTRACTED",
-      "relation": "calls",
-      "why": "connects across different repos/directories; bridges separate communities"
-    },
-    {
-      "source": "get_t2_manager()",
-      "target": "T2Manager",
-      "source_files": [
-        "main.py",
-        "x_agents/t2_manager.py"
-      ],
-      "confidence": "EXTRACTED",
-      "relation": "calls",
-      "why": "connects across different repos/directories; bridges separate communities"
+      "why": "cross-file semantic connection"
     }
   ],
   "questions": [
     {
       "type": "bridge_node",
-      "question": "Why does `T2WorkerAlpha` connect `Team 2 Worker Alpha Outreach` to `Database and Reward Ledger`, `Flask API Server Routing`?",
-      "why": "High betweenness centrality (0.238) - this node is a cross-community bridge."
+      "question": "Why does `T2WorkerAlpha` connect `Team 2 Worker Alpha Outreach` to `main.py`?",
+      "why": "High betweenness centrality (0.174) - this node is a cross-community bridge."
     },
     {
       "type": "low_cohesion",
       "question": "Should `Reddit Gig Scout Scraper` be split into smaller, more focused modules?",
-      "why": "Cohesion score 0.0693815987933635 - nodes in this community are weakly interconnected."
+      "why": "Cohesion score 0.06298701298701298 - nodes in this community are weakly interconnected."
     },
     {
       "type": "bridge_node",
-      "question": "Why does `T2WorkerBeta` connect `Team 2 Worker Beta Outreach` to `Database and Reward Ledger`, `Flask API Server Routing`?",
-      "why": "High betweenness centrality (0.226) - this node is a cross-community bridge."
+      "question": "Why does `T2WorkerBeta` connect `Team 2 Worker Beta Outreach` to `main.py`?",
+      "why": "High betweenness centrality (0.165) - this node is a cross-community bridge."
     },
     {
       "type": "low_cohesion",
-      "question": "Should `Database and Reward Ledger` be split into smaller, more focused modules?",
-      "why": "Cohesion score 0.08943089430894309 - nodes in this community are weakly interconnected."
+      "question": "Should `main.py` be split into smaller, more focused modules?",
+      "why": "Cohesion score 0.08220211161387632 - nodes in this community are weakly interconnected."
     },
     {
       "type": "bridge_node",
-      "question": "Why does `T1WorkerBeta` connect `Team 1 Worker Beta Search` to `Database and Reward Ledger`, `Flask API Server Routing`?",
-      "why": "High betweenness centrality (0.165) - this node is a cross-community bridge."
+      "question": "Why does `T1WorkerAlpha` connect `T1WorkerAlpha` to `main.py`?",
+      "why": "High betweenness centrality (0.137) - this node is a cross-community bridge."
     },
     {
       "type": "low_cohesion",

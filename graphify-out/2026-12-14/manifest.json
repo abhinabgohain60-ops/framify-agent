@@ -1,0 +1,270 @@
+{
+  ".github/workflows/autonomous_x_cron.yml": {
+    "mtime": 1797153972.7206297,
+    "seen": 1797154145.758194,
+    "ast_hash": "ed2f682352c254bec4157946eb2aef18",
+    "semantic_hash": ""
+  },
+  "gig_scout.py": {
+    "mtime": 1797174883.072631,
+    "seen": 1797175066.4356349,
+    "ast_hash": "91ec3a7dcdf023426f3a09cc5f5de291",
+    "semantic_hash": ""
+  },
+  "main.py": {
+    "mtime": 1797154070.2366295,
+    "seen": 1797154145.7582507,
+    "ast_hash": "a1acdb73f882bb8a43dcbeab74f0703c",
+    "semantic_hash": ""
+  },
+  "tools/__init__.py": {
+    "mtime": 1797002361.9252536,
+    "seen": 1797054031.619648,
+    "ast_hash": "3748a1f93825bfc614db0a751044efc8",
+    "semantic_hash": "3748a1f93825bfc614db0a751044efc8"
+  },
+  "x_agents/agents/t1_manager/episodic_memory.json": {
+    "mtime": 1796989553.3514712,
+    "seen": 1797054031.6230261,
+    "ast_hash": "062d17544f7c4e151e1bcd605cced2f1",
+    "semantic_hash": "062d17544f7c4e151e1bcd605cced2f1",
+    "ast_empty": true
+  },
+  "x_agents/agents/t1_manager/metrics.json": {
+    "mtime": 1796989583.619471,
+    "seen": 1797054031.6230464,
+    "ast_hash": "036bf397e5205de5d628388992d66978",
+    "semantic_hash": "036bf397e5205de5d628388992d66978",
+    "ast_empty": true
+  },
+  "x_agents/agents/t1_manager/strategy_config.json": {
+    "mtime": 1796989519.311471,
+    "seen": 1797054031.6230626,
+    "ast_hash": "234916764e4638c3dd268d1f654bb2ae",
+    "semantic_hash": "234916764e4638c3dd268d1f654bb2ae",
+    "ast_empty": true
+  },
+  "x_agents/agents/t1_worker_alpha/episodic_memory.json": {
+    "mtime": 1796989268.943471,
+    "seen": 1797054031.6230729,
+    "ast_hash": "059bf2751998dab1d9b04d1da90cf982",
+    "semantic_hash": "059bf2751998dab1d9b04d1da90cf982",
+    "ast_empty": true
+  },
+  "x_agents/agents/t1_worker_alpha/metrics.json": {
+    "mtime": 1796989279.9474711,
+    "seen": 1797054031.6230838,
+    "ast_hash": "92dcfb5329aea2963aeb1a17c9dafa35",
+    "semantic_hash": "92dcfb5329aea2963aeb1a17c9dafa35",
+    "ast_empty": true
+  },
+  "x_agents/agents/t1_worker_alpha/strategy_config.json": {
+    "mtime": 1797100951.0129588,
+    "seen": 1797154145.7583747,
+    "ast_hash": "ecaf1ca471f1e5d6b9342c118b3093e0",
+    "semantic_hash": ""
+  },
+  "x_agents/agents/t1_worker_beta/episodic_memory.json": {
+    "mtime": 1796989426.175471,
+    "seen": 1797054031.623104,
+    "ast_hash": "059bf2751998dab1d9b04d1da90cf982",
+    "semantic_hash": "059bf2751998dab1d9b04d1da90cf982",
+    "ast_empty": true
+  },
+  "x_agents/agents/t1_worker_beta/metrics.json": {
+    "mtime": 1796989453.803471,
+    "seen": 1797054031.6231158,
+    "ast_hash": "390e49a5a26993b8a235cdd11b754a41",
+    "semantic_hash": "390e49a5a26993b8a235cdd11b754a41",
+    "ast_empty": true
+  },
+  "x_agents/agents/t1_worker_beta/strategy_config.json": {
+    "mtime": 1797100950.8969588,
+    "seen": 1797154145.7584147,
+    "ast_hash": "1f49c0d205ab6d3cc4b31ddf64fba78b",
+    "semantic_hash": ""
+  },
+  "x_agents/agents/t2_manager/episodic_memory.json": {
+    "mtime": 1796989718.903471,
+    "seen": 1797054031.6231353,
+    "ast_hash": "13c45a16b64e39678570c1dfd128ce09",
+    "semantic_hash": "13c45a16b64e39678570c1dfd128ce09",
+    "ast_empty": true
+  },
+  "x_agents/agents/t2_manager/metrics.json": {
+    "mtime": 1796989750.547471,
+    "seen": 1797054031.6231446,
+    "ast_hash": "fef5b128ca623e586eab4d817a179502",
+    "semantic_hash": "fef5b128ca623e586eab4d817a179502",
+    "ast_empty": true
+  },
+  "x_agents/agents/t2_manager/strategy_config.json": {
+    "mtime": 1796989686.163471,
+    "seen": 1797054031.623154,
+    "ast_hash": "b56e521c292e379dc3212efb3c3d4f84",
+    "semantic_hash": "b56e521c292e379dc3212efb3c3d4f84",
+    "ast_empty": true
+  },
+  "x_agents/agents/t2_worker_alpha/episodic_memory.json": {
+    "mtime": 1796990348.0034711,
+    "seen": 1797054031.6231637,
+    "ast_hash": "c836bc2c371672507533096d21945a56",
+    "semantic_hash": "c836bc2c371672507533096d21945a56",
+    "ast_empty": true
+  },
+  "x_agents/agents/t2_worker_alpha/metrics.json": {
+    "mtime": 1796990368.7394712,
+    "seen": 1797054031.6231728,
+    "ast_hash": "138382b0cbb72002373e357a9f5f2075",
+    "semantic_hash": "138382b0cbb72002373e357a9f5f2075",
+    "ast_empty": true
+  },
+  "x_agents/agents/t2_worker_alpha/strategy_config.json": {
+    "mtime": 1796990313.155471,
+    "seen": 1797054031.623182,
+    "ast_hash": "c116857b880938d6cd59b03a93163fe6",
+    "semantic_hash": "c116857b880938d6cd59b03a93163fe6",
+    "ast_empty": true
+  },
+  "x_agents/agents/t2_worker_beta/episodic_memory.json": {
+    "mtime": 1796990526.375471,
+    "seen": 1797054031.623192,
+    "ast_hash": "5aaf10b84d57b36403cba83fcecd1254",
+    "semantic_hash": "5aaf10b84d57b36403cba83fcecd1254",
+    "ast_empty": true
+  },
+  "x_agents/agents/t2_worker_beta/metrics.json": {
+    "mtime": 1796990539.4834712,
+    "seen": 1797054031.6232011,
+    "ast_hash": "dc323ac267e26c396c06e3ac15c26e54",
+    "semantic_hash": "dc323ac267e26c396c06e3ac15c26e54",
+    "ast_empty": true
+  },
+  "x_agents/agents/t2_worker_beta/strategy_config.json": {
+    "mtime": 1796990491.4794712,
+    "seen": 1797054031.6232102,
+    "ast_hash": "8de4e02267c20ff9303d041716491878",
+    "semantic_hash": "8de4e02267c20ff9303d041716491878",
+    "ast_empty": true
+  },
+  "x_agents/supervisor.py": {
+    "mtime": 1797145515.200629,
+    "seen": 1797154145.7585638,
+    "ast_hash": "0f731e3b2d01a8b712f9d553729dc7d3",
+    "semantic_hash": ""
+  },
+  "x_agents/t1_manager.py": {
+    "mtime": 1797145434.388629,
+    "seen": 1797154145.758578,
+    "ast_hash": "21993dce4c312f230aa0fb922c703149",
+    "semantic_hash": ""
+  },
+  "x_agents/t1_worker_alpha.py": {
+    "mtime": 1797145441.512629,
+    "seen": 1797154145.7585928,
+    "ast_hash": "9de3596cd3e835a89161ce0507671779",
+    "semantic_hash": ""
+  },
+  "x_agents/t1_worker_beta.py": {
+    "mtime": 1797145450.6886292,
+    "seen": 1797154145.7586067,
+    "ast_hash": "41ce415fb323c64bd6f50ff3509cd271",
+    "semantic_hash": ""
+  },
+  "x_agents/t2_manager.py": {
+    "mtime": 1796916404.1831884,
+    "seen": 1797054031.6362772,
+    "ast_hash": "4b3ea55edbc332f82f8667c0ab4d825f",
+    "semantic_hash": "4b3ea55edbc332f82f8667c0ab4d825f"
+  },
+  "x_agents/t2_worker_alpha.py": {
+    "mtime": 1796916476.0631886,
+    "seen": 1797054031.6387715,
+    "ast_hash": "52c5c084d24f4d29033248adba5d1d59",
+    "semantic_hash": "52c5c084d24f4d29033248adba5d1d59"
+  },
+  "x_agents/t2_worker_beta.py": {
+    "mtime": 1796916525.3711884,
+    "seen": 1797054031.6410515,
+    "ast_hash": "dcdab9702669fdb4e392d05e13504aa2",
+    "semantic_hash": "dcdab9702669fdb4e392d05e13504aa2"
+  },
+  "README.md": {
+    "mtime": 1797002361.8932536,
+    "seen": 1797100010.6569018,
+    "ast_hash": "2ac0c5b26fed05d7e44308364247d832",
+    "semantic_hash": ""
+  },
+  "requirements.txt": {
+    "mtime": 1797006431.7726724,
+    "seen": 1797100010.656928,
+    "ast_hash": "38de46c4be738a1d345f6e480a5e0cfb",
+    "semantic_hash": ""
+  },
+  "x_agents/agents/t1_manager/persona_prompt.md": {
+    "mtime": 1797100950.6729589,
+    "seen": 1797154145.758735,
+    "ast_hash": "1de7262f7ddbdec2bc38f02a45c7313c",
+    "semantic_hash": ""
+  },
+  "x_agents/agents/t1_worker_alpha/persona_prompt.md": {
+    "mtime": 1797100950.7529588,
+    "seen": 1797154145.7587578,
+    "ast_hash": "7e0df22d8dca047fa581c4d60b48d6b2",
+    "semantic_hash": ""
+  },
+  "x_agents/agents/t1_worker_beta/persona_prompt.md": {
+    "mtime": 1797100121.7569587,
+    "seen": 1797154145.758773,
+    "ast_hash": "314151325ab11c2106f506baf652caa8",
+    "semantic_hash": ""
+  },
+  "x_agents/agents/t2_manager/persona_prompt.md": {
+    "mtime": 1796989646.643471,
+    "seen": 1797100010.65699,
+    "ast_hash": "9d477f42154750e968236f952060b8a1",
+    "semantic_hash": ""
+  },
+  "x_agents/agents/t2_worker_alpha/persona_prompt.md": {
+    "mtime": 1796990285.619471,
+    "seen": 1797100010.657006,
+    "ast_hash": "18d073d9857efd6b94345fd69b7a03b8",
+    "semantic_hash": ""
+  },
+  "x_agents/agents/t2_worker_beta/persona_prompt.md": {
+    "mtime": 1796990469.327471,
+    "seen": 1797100010.6570196,
+    "ast_hash": "1c68b7ee281fabd01a3319309a5856dc",
+    "semantic_hash": ""
+  },
+  "x_agents/skills/outreach_psychology.md": {
+    "mtime": 1796989148.699471,
+    "seen": 1797100010.6570325,
+    "ast_hash": "644c725c320badf1ff31a352820aa48e",
+    "semantic_hash": ""
+  },
+  "x_agents/__init__.py": {
+    "mtime": 1797143949.8078194,
+    "seen": 1797154145.7582877,
+    "ast_hash": "0239691aa7af93e2bccb6aecdc9590ad",
+    "semantic_hash": ""
+  },
+  "x_agents/outreach_drafter.py": {
+    "mtime": 1797154048.9606295,
+    "seen": 1797154145.7585485,
+    "ast_hash": "2e13f9d3317cad352012596564a4a159",
+    "semantic_hash": ""
+  },
+  ".claude/settings.json": {
+    "mtime": 1797169828.9286306,
+    "seen": 1797169895.7511053,
+    "ast_hash": "f4325352797892a9638ccc6ebd5a07a5",
+    "semantic_hash": ""
+  },
+  "CLAUDE.md": {
+    "mtime": 1797171145.1006305,
+    "seen": 1797175066.4368916,
+    "ast_hash": "b6d75b96f60a4815dc4cda69ffed2917",
+    "semantic_hash": ""
+  }
+}

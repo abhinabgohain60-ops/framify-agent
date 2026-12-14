@@ -1,7 +1,14 @@
 {
   "0": "Reddit Gig Scout Scraper",
+  "1": "main.py",
   "2": "Team 2 Worker Alpha Outreach",
   "3": "Team 2 Worker Beta Outreach",
+  "4": "keep-alive",
+  "5": "T1WorkerAlpha",
+  "6": "T1WorkerBeta",
   "7": "T2Manager",
-  "8": "Team 2 Outreach Manager"
+  "8": "Team 2 Outreach Manager",
+  "10": "x_agents/__init__.py",
+  "11": "force",
+  "12": "RewardLedger"
 }

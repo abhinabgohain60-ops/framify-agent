@@ -18,9 +18,9 @@ The agent:
 
 import os
 import json
-import sqlite3
 import logging
 import random
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, Any, Optional
@@ -29,9 +29,12 @@ logger = logging.getLogger("outreach-agent")
 
 # ── Configuration ──────────────────────────────────────────────────
 BASE_DIR = Path(__file__).parent.parent  # /home/dev/framify-agent
-DB_PATH = BASE_DIR / "reward_ledger.db"
 TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "8513926902")
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
+
+# Use connection pool from utils.db
+sys.path.insert(0, str(BASE_DIR))
+from utils.db import get_db_connection, execute_query, execute_write, close_pool
 
 # Psychology frameworks pool — each pitch combines 1-2 frameworks
 VOSS_FRAMEWORKS = [
@@ -93,15 +96,6 @@ TEMPLATE_POOL = [
         "style": "tactical empathy + universal principles",
     },
 ]
-
-
-def get_db_connection():
-    """Get a database connection with WAL mode for concurrency."""
-    conn = sqlite3.connect(str(DB_PATH))
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute("PRAGMA timeout=30.0")
-    conn.row_factory = sqlite3.Row
-    return conn
 
 
 def generate_pitch(niche: str, budget_usd: str, source_link: str) -> str:
@@ -225,20 +219,16 @@ def main():
 
     while True:
         try:
-            conn = get_db_connection()
-            cursor = conn.cursor()
-
             # Get leads with 'pending' status that haven't had a pitch generated yet
-            cursor.execute("""
+            leads = execute_query("""
                 SELECT lead_id, niche, budget_usd, source_link, status
                 FROM leads
                 WHERE status = 'pending'
                 LIMIT 1
             """)
-            lead = cursor.fetchone()
-            conn.close()
 
-            if lead:
+            if leads:
+                lead = leads[0]
                 lead_id = lead['lead_id']
                 niche = lead['niche']
                 budget_usd = lead['budget_usd']
@@ -253,14 +243,10 @@ def main():
                     result = send_telegram_message(pitch)
                     if result["status"] == "success":
                         # Mark lead as contacted in DB
-                        conn2 = get_db_connection()
-                        cursor2 = conn2.cursor()
-                        cursor2.execute(
+                        execute_write(
                             "UPDATE leads SET status = 'contacted' WHERE lead_id = ?",
                             (lead_id,)
                         )
-                        conn2.commit()
-                        conn2.close()
                         logger.info("Lead %s marked as contacted", lead_id)
                     else:
                         logger.warning("Failed to send pitch for lead %s: %s", lead_id, result.get("error"))

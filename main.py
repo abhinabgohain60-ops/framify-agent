@@ -159,7 +159,7 @@ def scout():
         if not dry_run:
             from gig_scout import send_telegram
             # Send clean lead cards without "Drafted outreach DM:" prefix
-            for key, post in result.get("unique", []):
+            for key, post in result.get("unique_posts", []):
                 title = post.get("title", "")
                 link = post.get("link", "")
                 budget = post.get("budget_usd", "Not specified")
@@ -182,9 +182,17 @@ def scout():
             # This runs in background; the agent checks the DB for pending leads
             import subprocess
             try:
+                # Pass first lead's data if available, otherwise empty strings
+                first_lead = result.get("unique_posts", [None])[0]
+                if first_lead:
+                    first_niche = first_lead[1].get("niche", "") if len(first_lead) > 1 else ""
+                    first_budget = first_lead[1].get("budget_usd", "") if len(first_lead) > 1 else ""
+                    first_link = first_lead[1].get("link", "") if len(first_lead) > 1 else ""
+                else:
+                    first_niche = first_budget = first_link = ""
                 subprocess.Popen([
                     sys.executable, str(BASE_DIR / "x_agents" / "outreach_drafter.py"),
-                    niche or "", budget_usd or "", link or "", "telegram"
+                    first_niche, first_budget, first_link, "telegram"
                 ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             except Exception as e:
                 logger.debug("Could not launch outreach agent subprocess: %s", e)

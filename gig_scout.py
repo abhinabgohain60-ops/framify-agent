@@ -860,6 +860,7 @@ def run_scout_once(test=False):
     logger.info("Scout run done: qualified=%d sent=%d", qualified, sent)
     return {"ok": True, "status": "ok", "source": source, "fetched": len(posts),
             "gate1_passed": len(gate1_passed), "unique": len(unique),
+            "unique_posts": unique,
             "recent": len(recent_posts), "qualified": qualified, "sent": sent}
 
 

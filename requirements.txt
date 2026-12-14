@@ -10,7 +10,6 @@ python-telegram-bot
 tweepy
 
 # LLM API
-openai==0.28
 groq
 
 # Utilities

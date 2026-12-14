@@ -216,3 +216,13 @@ def teardown_db(exception):
 
 import atexit
 atexit.register(close_pool)
+
+
+# ============================================================
+# ENTRY POINT
+# ============================================================
+if __name__ == "__main__":
+    # Render requires binding to 0.0.0.0 on the PORT env var
+    port = int(os.environ.get("PORT", 10000))
+    logger.info("Starting Framify Agent on port %d", port)
+    app.run(host="0.0.0.0", port=port, debug=False)

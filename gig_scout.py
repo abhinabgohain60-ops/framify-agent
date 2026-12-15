@@ -453,8 +453,10 @@ REJECTION_PATTERNS = [
     r'\b(for exposure|for portfolio|for experience|trade for|barter)\b',
     # Portfolio / showcase posts
     r'\b(portfolio|showcase|my work|reel|demo reel|sample|examples of my)\b',
-    # Automod / megathread
+    # Automod / megathread / weekly recurring threads
     r'\b(automod|auto.?mod|megathread|mega.?thread|weekly thread|monthly thread|sticky)\b',
+    r'\b(motivational monday|feedback friday|self.?promotion|promo friday|weekly critique|weekly discussion|daily discussion|introduce yourself)\b',
+    r'\b(welcome wednesday|thursday thoughts|friday feedback|saturday showcase|sunday review)\b',
 ]
 
 
@@ -769,7 +771,7 @@ def run_scout_once(test=False):
     logger.info("Fetched %d posts from %s", len(posts), source)
 
     # =========================================================
-    # HARD PRE-FILTERS (Gates 1a-1d) - NO AI, FAIL-FAST
+    # HARD PRE-FILTERS (Gates 1a-1e) - NO AI, FAIL-FAST
     # =========================================================
     gate1_passed = []
     gate1_rejects = {
@@ -778,8 +780,21 @@ def run_scout_once(test=False):
         "freelancer_signals": 0,
         "no_client_intent": 0,
         "no_service_keyword": 0,
-        "rejection_signals": 0
+        "rejection_signals": 0,
+        "automod_megathread": 0
     }
+
+    # Pre-compile automod/megathread patterns for early rejection
+    AUTOMOD_MEGATHREAD_PATTERNS = [
+        r'motivational monday', r'feedback friday', r'self.?promotion', r'promo friday',
+        r'weekly critique', r'weekly discussion', r'daily discussion', r'introduce yourself',
+        r'welcome wednesday', r'thursday thoughts', r'friday feedback', r'saturday showcase',
+        r'sunday review', r'megathread', r'auto.?mod', r'sticky'
+    ]
+    AUTOMOD_REGEX = [re.compile(p, re.IGNORECASE) for p in AUTOMOD_MEGATHREAD_PATTERNS]
+
+    def _is_automod_megathread(text):
+        return any(rx.search(text) for rx in AUTOMOD_REGEX)
 
     for p in posts:
         raw_title = p.get("title", "")
@@ -800,21 +815,27 @@ def run_scout_once(test=False):
             logger.debug("Gate1b reject [Invalid body]: %s", raw_title[:80])
             continue
 
-        # Gate 1c: Require client-intent phrase + service keyword (HARD FILTER)
+        # Gate 1c: Reject automod/megathread/weekly recurring posts EXPLICITLY
+        if _is_automod_megathread(combined_text):
+            gate1_rejects["automod_megathread"] += 1
+            logger.debug("Gate1c reject [Automod/Megathread]: %s", raw_title[:80])
+            continue
+
+        # Gate 1d: Require client-intent phrase + service keyword (HARD FILTER)
         if not _has_client_intent(combined_text):
             gate1_rejects["no_client_intent"] += 1
-            logger.debug("Gate1c reject [No client intent]: %s", raw_title[:80])
+            logger.debug("Gate1d reject [No client intent]: %s", raw_title[:80])
             continue
 
         if not _has_service_keyword(combined_text):
             gate1_rejects["no_service_keyword"] += 1
-            logger.debug("Gate1c reject [No service keyword]: %s", raw_title[:80])
+            logger.debug("Gate1d reject [No service keyword]: %s", raw_title[:80])
             continue
 
-        # Gate 1d: Explicit rejection signals (freelancer, employee, unpaid, etc.)
+        # Gate 1e: Explicit rejection signals (freelancer, employee, unpaid, etc.)
         if _has_rejection_signal(combined_text):
             gate1_rejects["rejection_signals"] += 1
-            logger.debug("Gate1d reject [Rejection signal]: %s", raw_title[:80])
+            logger.debug("Gate1e reject [Rejection signal]: %s", raw_title[:80])
             continue
 
         gate1_passed.append(p)
@@ -836,8 +857,9 @@ def run_scout_once(test=False):
     unique = [(k, p) for k, p in unique if k in ok_keys]
     logger.info("After budget pre-filter: %d", len(unique))
 
-    # Rolling window (2100s normal, 86400s/24h for test to verify pipeline with live posts)
-    window = 86400 if test else 2100
+    # Rolling window: 35 min (2100s) for both normal and test - prevents megathread flood
+    # Test mode just adds debug output, doesn't widen the time window
+    window = 2100
     recent_keys = []
     recent_posts = []
     for key, p in unique:

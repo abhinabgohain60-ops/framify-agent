@@ -836,8 +836,8 @@ def run_scout_once(test=False):
     unique = [(k, p) for k, p in unique if k in ok_keys]
     logger.info("After budget pre-filter: %d", len(unique))
 
-    # 35-minute rolling window (2100s normal, 7200s for test)
-    window = 7200 if test else 2100
+    # Rolling window (2100s normal, 86400s/24h for test to verify pipeline with live posts)
+    window = 86400 if test else 2100
     recent_keys = []
     recent_posts = []
     for key, p in unique:

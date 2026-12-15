@@ -394,6 +394,76 @@ def _is_valid_post_body(raw_content, raw_title):
     return True
 
 
+# Hard pre-filters for client-intent + service keywords (Gate 1c)
+CLIENT_INTENT_PATTERNS = [
+    r'\b(looking for|need|seeking|want|hiring|require)\b',
+    r'\b(looking to hire|want to hire|need someone|need an|need a)\b',
+    r'\b(posting|job|gig|project|work|task)\b',
+    r'\b(budget|pay|paying|rate|compensation)\b',
+]
+
+SERVICE_KEYWORDS = [
+    # Video editing
+    "video editing", "video editor", "edit", "editing", "editor",
+    "youtube", "youtube video", "youtube editor",
+    "shorts", "reels", "tiktok", "vertical", "short-form", "short form",
+    "clipping", "clips", "highlight", "highlights",
+    "talking head", "talking-head", "a-roll", "b-roll",
+    "pacing", "storytelling", "retention", "engagement",
+    # Thumbnails
+    "thumbnail", "thumbnails", "thumb",
+    # Graphic design / brand / ad design
+    "graphic design", "graphic designer", "brand design", "ad design",
+    "ad creative", "creative design", "social media design",
+    "motion graphics", "motion graphic", "animation", "animator",
+    "after effects", "aftereffects", "ae", "blender", "3d", "c4d",
+    # UGC creator ads
+    "ugc", "creator ad", "creator ads", "ugc creator", "ugc video",
+    "spark ad", "spark ads", "whitelisting", "whitelist",
+    # Color grading / sound design
+    "color grading", "colour grading", "colorist", "colourist",
+    "sound design", "audio", "mixing", "mastering", "voiceover",
+]
+
+
+def _has_client_intent(text):
+    """Check if text contains client hiring intent patterns."""
+    text_lower = text.lower()
+    return any(re.search(pattern, text_lower) for pattern in CLIENT_INTENT_PATTERNS)
+
+
+def _has_service_keyword(text):
+    """Check if text contains relevant service keywords."""
+    text_lower = text.lower()
+    return any(kw in text_lower for kw in SERVICE_KEYWORDS)
+
+
+# Hard rejection patterns (Gate 1d) - explicit disqualifiers
+REJECTION_PATTERNS = [
+    # Freelancer offering services
+    r'\b(i (?:edit|do|make|create|offer|provide|can|am|available))\b',
+    r'\b(my (?:rates|services|portfolio|work|reel|prices|price))\b',
+    r'\b(freelancer|for hire|available for|looking for work|open to (?:commissions|work))\b',
+    r'\b(hire me|dm me for|contact me for|message me for)\b',
+    # Job employee (salaried, hourly, full-time, part-time, W-2, on payroll)
+    r'\b(salary|salaried|hourly|full.time|part.time|w.?2|on.payroll|payroll|employee|employment)\b',
+    r'\b(monthly retainer|retainer fee|fixed monthly|per month|monthly salary)\b',
+    # Unpaid / revenue-share / deferred / exposure
+    r'\b(unpaid|free|exposure|rev.?share|revenue.?share|profit.?split|deferred|no.?pay|no.?budget)\b',
+    r'\b(for exposure|for portfolio|for experience|trade for|barter)\b',
+    # Portfolio / showcase posts
+    r'\b(portfolio|showcase|my work|reel|demo reel|sample|examples of my)\b',
+    # Automod / megathread
+    r'\b(automod|auto.?mod|megathread|mega.?thread|weekly thread|monthly thread|sticky)\b',
+]
+
+
+def _has_rejection_signal(text):
+    """Check if text contains explicit rejection signals (freelancer, employee, unpaid, etc.)."""
+    text_lower = text.lower()
+    return any(re.search(pattern, text_lower) for pattern in REJECTION_PATTERNS)
+
+
 def _has_low_budget_signal(text):
     """Quick check for explicit low budget signals."""
     text_lower = text.lower()
@@ -636,6 +706,7 @@ def groq_qualify(post):
     Step 2: gpt-oss-120b budget & fit qualifier (structured JSON).
     Returns (result_dict, error_string). On success result_dict has:
     qualified, budget_usd, niche, summary, creator, step1_reason.
+    FAIL-CLOSED: If GROQ_API_KEY missing, timeout, 429, invalid JSON, or qualified!=true → DROP silently.
     """
     api_key = _env("GROQ_API_KEY")
     if not api_key:
@@ -697,24 +768,25 @@ def run_scout_once(test=False):
     posts, source = fetch_posts()
     logger.info("Fetched %d posts from %s", len(posts), source)
 
-    # Gate 1: Pre-AI Filter (HARD GATES - no AI needed)
-    # 1a) Reject "for hire" variations in title (for-hire, for_hire, for hire)
-    # 1b) Disqualify removed/deleted/empty posts
-    # ([HIRING] title tag requirement removed — replaced by Groq Step 1 hiring-intent classification)
-    FREELANCER_KEYWORDS = [
-        "for hire", "offering services", "available for", "my rates",
-        "i edit", "i do", "freelancer", "editor for hire",
-        "looking for work", "open to commissions", "available now",
-        "portfolio", "my work", "hire me", "dm me for"
-    ]
-
+    # =========================================================
+    # HARD PRE-FILTERS (Gates 1a-1d) - NO AI, FAIL-FAST
+    # =========================================================
     gate1_passed = []
-    gate1_rejects = {"for_hire_in_title": 0, "invalid_body": 0, "freelancer_signals": 0}
+    gate1_rejects = {
+        "for_hire_in_title": 0,
+        "invalid_body": 0,
+        "freelancer_signals": 0,
+        "no_client_intent": 0,
+        "no_service_keyword": 0,
+        "rejection_signals": 0
+    }
+
     for p in posts:
         raw_title = p.get("title", "")
         raw_content = p.get("content", "")
         title_lower = raw_title.lower()
         content_lower = raw_content.lower()
+        combined_text = title_lower + " " + content_lower
 
         # Gate 1a: Reject "for hire" variations in title (for-hire, for_hire, for hire)
         if _has_for_hire_in_title(raw_title):
@@ -728,14 +800,25 @@ def run_scout_once(test=False):
             logger.debug("Gate1b reject [Invalid body]: %s", raw_title[:80])
             continue
 
-        # Check for freelancer signals (strong negative)
-        freelancer_score = sum(1 for kw in FREELANCER_KEYWORDS if kw in title_lower or kw in content_lower)
-        if freelancer_score >= 2:
-            gate1_rejects["freelancer_signals"] += 1
-            logger.debug("Gate1c reject [Freelancer signals]: %s", raw_title[:80])
+        # Gate 1c: Require client-intent phrase + service keyword (HARD FILTER)
+        if not _has_client_intent(combined_text):
+            gate1_rejects["no_client_intent"] += 1
+            logger.debug("Gate1c reject [No client intent]: %s", raw_title[:80])
+            continue
+
+        if not _has_service_keyword(combined_text):
+            gate1_rejects["no_service_keyword"] += 1
+            logger.debug("Gate1c reject [No service keyword]: %s", raw_title[:80])
+            continue
+
+        # Gate 1d: Explicit rejection signals (freelancer, employee, unpaid, etc.)
+        if _has_rejection_signal(combined_text):
+            gate1_rejects["rejection_signals"] += 1
+            logger.debug("Gate1d reject [Rejection signal]: %s", raw_title[:80])
             continue
 
         gate1_passed.append(p)
+
     logger.info("Gate1 passed: %d (rejects: %s)", len(gate1_passed), gate1_rejects)
 
     # Deduplicate against seen
@@ -748,8 +831,6 @@ def run_scout_once(test=False):
     logger.info("Unique new posts after dedup: %d", len(unique))
 
     # Budget pre-filter (catches explicit low-budget posts before Groq).
-    # filter_budget expects post dicts; unique holds (key, post) tuples, so
-    # pass the posts and rebuild keyed pairs by guid/link afterwards.
     budget_ok = filter_budget([p for _, p in unique])
     ok_keys = {p.get("guid") or p.get("link") for p in budget_ok}
     unique = [(k, p) for k, p in unique if k in ok_keys]
@@ -770,6 +851,10 @@ def run_scout_once(test=False):
     sent = 0
     matches = []
     debug_recent = []
+
+    # HARD CAP: max 5 Telegram lead notifications per run
+    MAX_TELEGRAM_PER_RUN = 5
+
     for key, post in zip(recent_keys, recent_posts):
         if not test:
             _mark_seen(key)
@@ -804,7 +889,16 @@ def run_scout_once(test=False):
             })
             continue
 
-        # Qualified lead
+        # Qualified lead — FAIL-CLOSED: only proceed if qualified == true
+        if result.get("qualified") is not True:
+            debug_recent.append({
+                "subreddit": post.get("subreddit", ""),
+                "title": post.get("title", "")[:120],
+                "qualification_status": "DISQUALIFIED",
+                "reason": "qualified != true (fail-closed)",
+            })
+            continue
+
         qualified += 1
         budget_usd = (result.get("budget_usd") or "Not specified").strip()
         niche = (result.get("niche") or "").strip()
@@ -822,13 +916,16 @@ def run_scout_once(test=False):
             f"🎯 Framify Qualified Lead\n\n"
             f"Budget (USD): {budget_usd}\n"
             f"Niche: {niche}\n"
-            f"Source: {link}\n"
-            f"Summary: {summary}\n\n"
+            f"Source: {link}\n\n"
             f"React with 👍 or 🔥 to have the Outreach Agent generate a tailored pitch."
         )
 
-        if send_telegram(msg):
-            sent += 1
+        # HARD CAP: max 5 Telegram notifications per run
+        if sent < MAX_TELEGRAM_PER_RUN:
+            if send_telegram(msg):
+                sent += 1
+        else:
+            logger.info("Telegram cap reached (%d), skipping send for: %s", MAX_TELEGRAM_PER_RUN, post.get("title", "")[:60])
 
         debug_recent.append({
             "subreddit": post.get("subreddit", ""),
